@@ -45,7 +45,9 @@ services:
     
   psql:
     container_name: psql-event-source
-    image: postgres:latest
+    # Pinned to match CI (.github/workflows/dotnet-tests.yml). postgres:18+ changed the data
+    # directory layout and refuses to start with a volume mounted at /var/lib/postgresql/data.
+    image: postgres:15
     environment:
       POSTGRES_USER: test_user
       POSTGRES_PASSWORD: MasadNetunim12!@
