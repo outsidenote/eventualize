@@ -11,6 +11,7 @@ public readonly partial record struct EvDbAdminQueryTemplates
     /// <summary>
     /// Create environment query.
     /// </summary>
+    [DefaultEquality]
     public string[] CreateEnvironment { get; init; }
     /// <summary>
     /// Destroy environment query.

@@ -1,12 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	
-	<ItemGroup>
-		<PackageReference Update="Microsoft.SourceLink.GitHub" Version="[8.0.0,)" />
-	</ItemGroup>
 
 
 	<ItemGroup>
-		<PackageReference Include="MongoDB.Driver" Version="3.4.2" />
+		<PackageReference Include="MongoDB.Driver" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -17,7 +17,7 @@ public partial record struct EvDbMessage(
                                 [property: IgnoreEquality] DateTimeOffset CapturedAt,
                                 string CapturedBy,
                                 EvDbStreamCursor StreamCursor,
-                                EvDbMessagePayloadName Payload) :
+                                [property: DefaultEquality] EvDbMessagePayloadName Payload) :
                                             IEvDbEventConverter//,
                                                                //IEvDbMessageMeta
 {
@@ -48,6 +48,7 @@ public partial record struct EvDbMessage(
     /// Json format of the Trace (Open Telemetry) propagated context at the persistent time.
     /// The value will be null if the Trace is null when persisting the record or before persistent.
     /// </summary>
+    [DefaultEquality]
     public EvDbTelemetryContextName TelemetryContext { get; init; }
 
     /// <summary>

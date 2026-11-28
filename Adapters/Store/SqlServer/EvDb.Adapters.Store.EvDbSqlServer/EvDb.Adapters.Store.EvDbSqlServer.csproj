@@ -1,14 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<PackageReference Include="Dapper" Version="[2.1.66,3.0.0)" />
-		<PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.0" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="[9.0.7,10.0.0)" />
+		<PackageReference Include="Dapper" />
+		<PackageReference Include="Microsoft.Data.SqlClient" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\EvDb.Adapters.Store.EvDbRelational\EvDb.Adapters.Store.EvDbRelational.csproj" />
-	</ItemGroup>
-	<ItemGroup>
-		<PackageReference Update="Microsoft.SourceLink.GitHub" Version="[8.0.0,)" />
 	</ItemGroup>
 
 

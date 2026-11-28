@@ -72,11 +72,7 @@ public abstract class StressBaseTests : BaseIntegrationTests
             {
                 tracing
                         .AddEvDbInstrumentation()
-                        .AddSqlClientInstrumentation(o =>
-                        {
-                            o.SetDbStatementForText = true;
-                            o.SetDbStatementForStoredProcedure = true;
-                        })
+                        .AddSqlClientInstrumentation() // statement text is recorded (sanitized) by default since 1.10 stable
                         .SetSampler<AlwaysOnSampler>()
                         //.AddOtlpExporter()
                         .AddOtlpExporter("jaeger", o => o.Endpoint = new Uri("http://127.0.0.1:4327/"))
