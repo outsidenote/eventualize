@@ -1,0 +1,67 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build",
+            "detail": "Build the whole solution",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "${workspaceFolder}/EvDb.sln", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "build: source generator",
+            "detail": "Build only EvDb.SourceGenerator",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "${workspaceFolder}/EvDb.SourceGenerator/EvDb.SourceGenerator.csproj", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+            "group": "build",
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "build: emit generated sources",
+            "detail": "Rebuild the solution writing generator output to obj/<cfg>/<tfm>/generated/",
+            // Projects set EmitCompilerGeneratedFiles=false; a command-line (global) property overrides that.
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "${workspaceFolder}/EvDb.sln", "--no-incremental", "/property:EmitCompilerGeneratedFiles=true", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+            "group": "build",
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "build: refresh generator (shutdown build servers)",
+            "detail": "Stop VBCSCompiler/MSBuild nodes so a rebuilt generator DLL is reloaded",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build-server", "shutdown"],
+            "problemMatcher": []
+        },
+        {
+            "label": "test: unit",
+            "detail": "Unit tests, same filter as CI",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["test", "${workspaceFolder}/Tests/EvDb.UnitTests/EvDb.UnitTests.csproj", "--filter", "Category!=Stress"],
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "test: source generator",
+            "detail": "Generator tests (driver + Verify snapshots)",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["test", "${workspaceFolder}/Tests/EvDb.SourceGenerator.Tests/EvDb.SourceGenerator.Tests.csproj"],
+            "group": "test",
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "docker: up databases",
+            "detail": "Start the DB containers used by integration tests",
+            "type": "shell",
+            "command": "docker compose up -d",
+            "options": { "cwd": "${workspaceFolder}/docker/DBs" },
+            "problemMatcher": []
+        }
+    ]
+}
