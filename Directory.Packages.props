@@ -3,6 +3,15 @@
 		Central Package Management: every NuGet version in the repo lives here.
 		Projects reference packages WITHOUT a Version attribute.
 
+		Every version is a range: [tested, nextMajor)
+		- Lower bound (inclusive) = the version we build and test against. NuGet resolves a range to
+		  its LOWEST available version, so our own builds stay deterministic and use exactly this.
+		- Upper bound (exclusive) = the next major. The range is written as-is into the published
+		  .nuspec, so consumers of EvDb packages may move to any newer minor/patch without a
+		  downgrade/conflict error, while a breaking major is kept out.
+		- For 0.x packages the ceiling is the next MINOR (SemVer: below 1.0 a minor may break).
+		- To upgrade: raise the lower bound (and the ceiling when moving to a new major).
+
 		Version policy (target framework: net10.0):
 		- .NET platform packages (Microsoft.Extensions.*, EF Core, System.*) track the latest
 		  10.0.x servicing release, matching the net10.0 shared framework. 11.x packages exist
@@ -24,16 +33,16 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<DotNetPlatformVersion>10.0.15</DotNetPlatformVersion>
-		<DotNetExtensionsVersion>11.0.1</DotNetExtensionsVersion>
-		<NpgsqlVersion>10.0.4</NpgsqlVersion>
-		<RoslynVersion>5.0.0</RoslynVersion>
-		<OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
-		<AwsSdkVersion>4.1.0.2</AwsSdkVersion>
-		<ConfluentVersion>2.16.0</ConfluentVersion>
-		<TestcontainersVersion>4.17.0</TestcontainersVersion>
-		<SwashbuckleVersion>11.0.1</SwashbuckleVersion>
-		<XunitVersion>2.9.3</XunitVersion>
+		<DotNetPlatformVersion>[10.0.15, 11.0.0)</DotNetPlatformVersion>
+		<DotNetExtensionsVersion>[11.0.1, 12.0.0)</DotNetExtensionsVersion>
+		<NpgsqlVersion>[10.0.4, 11.0.0)</NpgsqlVersion>
+		<RoslynVersion>[5.0.0, 6.0.0)</RoslynVersion>
+		<OpenTelemetryVersion>[1.21.0, 2.0.0)</OpenTelemetryVersion>
+		<AwsSdkVersion>[4.1.0.2, 5.0.0)</AwsSdkVersion>
+		<ConfluentVersion>[2.16.0, 3.0.0)</ConfluentVersion>
+		<TestcontainersVersion>[4.17.0, 5.0.0)</TestcontainersVersion>
+		<SwashbuckleVersion>[11.0.1, 12.0.0)</SwashbuckleVersion>
+		<XunitVersion>[2.9.3, 3.0.0)</XunitVersion>
 	</PropertyGroup>
 
 	<!-- .NET platform (10.0.x) -->
@@ -61,18 +70,18 @@
 	<ItemGroup>
 		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" />
 		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(RoslynVersion)" />
-		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="[5.12.0, 6.0.0)" />
 	</ItemGroup>
 
 	<!-- Data stores -->
 	<ItemGroup>
-		<PackageVersion Include="Dapper" Version="2.1.100" />
-		<PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.8" />
-		<PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
+		<PackageVersion Include="Dapper" Version="[2.1.100, 3.0.0)" />
+		<PackageVersion Include="Microsoft.Data.SqlClient" Version="[6.1.8, 7.0.0)" />
+		<PackageVersion Include="MongoDB.Driver" Version="[3.14.1, 4.0.0)" />
 		<PackageVersion Include="Npgsql" Version="$(NpgsqlVersion)" />
 		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(NpgsqlVersion)" />
 		<PackageVersion Include="Npgsql.OpenTelemetry" Version="$(NpgsqlVersion)" />
-		<PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.5" />
+		<PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="[13.6.5, 14.0.0)" />
 	</ItemGroup>
 
 	<!-- Messaging / cloud -->
@@ -94,35 +103,35 @@
 		<PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="$(OpenTelemetryVersion)" />
 		<PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="$(OpenTelemetryVersion)" />
 		<!-- No stable release exists for these two -->
-		<PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="1.21.0-rc.1" />
-		<PackageVersion Include="OpenTelemetry.Instrumentation.StackExchangeRedis" Version="1.21.0-beta.1" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="[1.21.0-rc.1, 2.0.0)" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.StackExchangeRedis" Version="[1.21.0-beta.1, 2.0.0)" />
 	</ItemGroup>
 
 	<!-- Libraries / tooling -->
 	<ItemGroup>
-		<PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-		<PackageVersion Include="Bogus" Version="35.6.5" />
-		<PackageVersion Include="Cocona" Version="2.2.0" />
-		<PackageVersion Include="Generator.Equals" Version="4.1.0" />
-		<PackageVersion Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
-		<PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
+		<PackageVersion Include="BenchmarkDotNet" Version="[0.15.8, 0.16.0)" />
+		<PackageVersion Include="Bogus" Version="[35.6.5, 36.0.0)" />
+		<PackageVersion Include="Cocona" Version="[2.2.0, 3.0.0)" />
+		<PackageVersion Include="Generator.Equals" Version="[4.1.0, 5.0.0)" />
+		<PackageVersion Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="[1.23.0, 2.0.0)" />
+		<PackageVersion Include="Riok.Mapperly" Version="[4.3.1, 5.0.0)" />
 		<PackageVersion Include="Swashbuckle.AspNetCore" Version="$(SwashbuckleVersion)" />
 		<PackageVersion Include="Swashbuckle.AspNetCore.SwaggerGen" Version="$(SwashbuckleVersion)" />
 	</ItemGroup>
 
 	<!-- Testing -->
 	<ItemGroup>
-		<PackageVersion Include="coverlet.collector" Version="10.1.1" />
-		<PackageVersion Include="FakeItEasy" Version="9.0.1" />
-		<PackageVersion Include="FakeItEasy.Analyzer.CSharp" Version="6.1.1" />
-		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+		<PackageVersion Include="coverlet.collector" Version="[10.1.1, 11.0.0)" />
+		<PackageVersion Include="FakeItEasy" Version="[9.0.1, 10.0.0)" />
+		<PackageVersion Include="FakeItEasy.Analyzer.CSharp" Version="[6.1.1, 7.0.0)" />
+		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="[18.12.0, 19.0.0)" />
 		<PackageVersion Include="Testcontainers.MongoDb" Version="$(TestcontainersVersion)" />
 		<PackageVersion Include="Testcontainers.MsSql" Version="$(TestcontainersVersion)" />
 		<PackageVersion Include="Testcontainers.PostgreSql" Version="$(TestcontainersVersion)" />
-		<PackageVersion Include="Verify.SourceGenerators" Version="2.5.0" />
-		<PackageVersion Include="Verify.Xunit" Version="31.12.5" />
+		<PackageVersion Include="Verify.SourceGenerators" Version="[2.5.0, 3.0.0)" />
+		<PackageVersion Include="Verify.Xunit" Version="[31.12.5, 32.0.0)" />
 		<PackageVersion Include="xunit" Version="$(XunitVersion)" />
 		<PackageVersion Include="xunit.assert" Version="$(XunitVersion)" />
-		<PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+		<PackageVersion Include="xunit.runner.visualstudio" Version="[4.0.1, 5.0.0)" />
 	</ItemGroup>
 </Project>
