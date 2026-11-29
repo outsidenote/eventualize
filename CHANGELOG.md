@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Building the repo requires the .NET 10 SDK or later.** C# `LangVersion` is 14.0.
 - **The source generator is compiled against Roslyn 5.0**, so it needs a compiler from the .NET 10 SDK or later.
   With an older compiler it is not loaded; you get warning CS9057 and missing generated types.
+- **Array-typed record members now compare by content, not by reference.** They use Generator.Equals `[OrderedEquality]`: same elements in the same order.
+  - Affected: `EvDbStoredSnapshotData.State`, `EvDbStoredSnapshotResult.State` (`byte[]`) and `EvDbAdminQueryTemplates.CreateEnvironment` (`string[]`).
+  - Two snapshots with identical state bytes in different arrays are now equal and have the same hash code. Before, they were not equal.
+  - `Equals` and `GetHashCode` now walk the whole array.
 
 ### Changed
 
@@ -19,16 +23,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   [`Directory.Packages.props`](Directory.Packages.props) (NuGet Central Package Management, with transitive pinning).
   - Projects reference packages without a `Version` attribute.
   - Every package, direct or transitive, resolves to exactly one version across the repo.
-- **Dependency versions are published as ranges `[tested, nextMajor)`**, for example `OpenTelemetry.Api [1.21.0, 2.0.0)`.
-  - Consumers can move to any newer minor or patch release of a dependency without NuGet downgrade or conflict errors.
-  - A breaking major version stays out.
-  - Our own build still resolves exactly the tested version, because NuGet picks the lowest version in a range.
+- **Dependency versions are published as ranges `[built-against, first-untested-major)`**, for example `OpenTelemetry.Api [1.21.0, 2.0.0)`.
+  - Consumers can move to any newer minor or patch release of a dependency, or to a newer major we have tested, without NuGet conflicts (NU1107 error, NU1608 warning).
+  - Untested majors stay out.
+  - Our own build still resolves exactly the lower bound, because NuGet picks the lowest version in a range.
   - 0.x packages are capped at the next minor.
 - **Version policy (see the header of `Directory.Packages.props`):**
-  - `Microsoft.Extensions.*` and the other .NET platform packages track the latest `10.0.x` servicing release.
-  - Npgsql follows the same major as .NET (10.x).
-  - `Microsoft.Data.SqlClient` stays on 6.x, the version EF Core 10 is built against.
+
+  | Dependency | Built against | Also tested with | Published range |
+  | --- | --- | --- | --- |
+  | `Microsoft.Extensions.*` (platform packages) | 10.0.15 | 11.0.0 | `[10.0.15, 12.0.0)` |
+  | `Microsoft.Extensions.Resilience`, `Telemetry.Abstractions` | 11.0.1 | — | `[11.0.1, 12.0.0)` |
+  | `Npgsql`, `Npgsql.OpenTelemetry` | 10.0.4 | 11.0.0 | `[10.0.4, 12.0.0)` |
+  | `Microsoft.Data.SqlClient` | 6.1.8 (EF Core 10) | 7.1.2 (EF Core 11 line), 8.0.0 | `[6.1.8, 9.0.0)` |
+  | Everything else | latest stable | — | next major |
+
   - Roslyn stays on 5.0.
+  - EF Core and Npgsql EF Core are used only by the tests and stay on 10.x, because their 11.x versions require `net11.0`.
 - **Notable upgrades:**
   - Generator.Equals 3.2.1 → 4.1.0
   - OpenTelemetry 1.12 → 1.21 (fixes a moderate advisory in `OpenTelemetry.Api` 1.12.0)
@@ -38,14 +49,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - AWS SDK 4.1
   - Confluent.Kafka 2.16
   - Roslyn 4.11 → 5.0
-- **Generator.Equals v4 compatibility:** properties that its new GE001 warning flags are now marked `[DefaultEquality]`.
-  - This does not change equality semantics: the generated code is byte-for-byte identical with or without the attribute, and v3 and v4 compare the same members for all 15 types.
-  - Affected properties:
-    - `EvDbEvent.Payload`, `EvDbEvent.TelemetryContext`
-    - `EvDbMessage.Payload`, `EvDbMessage.TelemetryContext`
-    - `EvDbStoredSnapshotData.State`, `EvDbStoredSnapshotResult.State`
-    - `EvDbAdminQueryTemplates.CreateEnvironment`
-  - Known: `byte[] State` and `string[] CreateEnvironment` compare by reference. Switching them to `[OrderedEquality]` (compare contents) is under consideration.
+- **Generator.Equals v4 compatibility:** every property that its new GE001 warning flags now declares its equality explicitly.
+  - Upgrading from v3 to v4 changed no equality semantics: v3 and v4 compare the same members with the same comparers for all 15 types.
+  - `[DefaultEquality]` on `EvDbEvent.Payload`, `EvDbEvent.TelemetryContext`, `EvDbMessage.Payload` and `EvDbMessage.TelemetryContext`.
+    These are named-type structs with their own content-based `IEquatable`. GE001 flags them only because they implement `IEnumerable<byte>`. The attribute changes no behaviour.
+  - `[OrderedEquality]` on the array members; see Breaking.
+  - v4 also generates a nested `EqualityComparer` and an `Inequalities(x, y)` method on every `[Equatable]` type, which reports which members differ.
+
+### Compatibility for consumers on .NET 11
+
+The packages target `net10.0` only, and .NET 11 applications consume them as they are. We verified this by restoring, building and running consumer apps against locally packed EvDb packages:
+
+| Consumer | Adds | Result |
+| --- | --- | --- |
+| net10.0 + `EvDb.Core` | `Microsoft.Extensions.Hosting` 11.0.0 | clean (before the range change: NU1107, restore failed) |
+| net10.0 + SNS sink | `Microsoft.Extensions.Caching.Memory` 11.0.0 | clean, runs (before: NU1107) |
+| net10.0 + Postgres adapter | `Npgsql` 11.0.0 | clean (before: NU1107) |
+| net11.0 + Postgres adapter | `Npgsql` 11.0.0, as EF Core 11 pulls in | clean (before: NU1608) |
+| net11.0 + SqlServer adapter | `Microsoft.Data.SqlClient` 7.1.1, as EF Core 11 pulls in | clean of EvDb conflicts (before: NU1608) |
+| ASP.NET Core / console / worker on net11.0 + `EvDb.Core` | — | clean. The Microsoft.Extensions abstractions load from the .NET 11 shared framework (11.0.0) |
+
+- **SqlClient 7.1.1 vulnerability:** 7.1.1, the version EF Core 11 references, pulls in `System.Security.Cryptography.Pkcs` 9.0.18, which has known moderate and high severity advisories. This comes from SqlClient, not EvDb. SqlClient 7.1.2, which we tested, restores without advisories.
+- **Runtime async (.NET 11):** EvDb's own async methods are compiled for `net10.0` as classic state machines, and they stay that way on .NET 11. Runtime async is decided at compile time, and even a `net11.0` project needs `<Features>runtime-async=on</Features>`.
+  What consumers still get: the .NET 11 libraries already use it, and code our source generator emits is compiled in the consumer's project, so it follows their setting.
+  Multi-targeting is deferred to .NET 12.
 
 ### Removed
 
@@ -86,10 +113,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Verified
 
 | Suite | net8.0 (before) | net10.0 (after) |
-|---|---|---|
-| Unit tests | 38 passed, 4 skipped | 38 passed, 4 skipped |
+| --- | --- | --- |
+| Unit tests | 38 passed, 4 skipped | 43 passed, 4 skipped (adds 5 equality tests) |
 | Source generator tests | 5 passed | 5 passed (Debug and Release, snapshots unchanged) |
 | Integration: Postgres / SqlServer / MongoDB | 29 / 29 / 28 passed | 29 / 29 / 28 passed |
 | Integration: `:stress` and `:otel` (all three DBs) | not run | 9 passed |
 | Integration on PostgreSQL 19 (`postgres:latest`) | not run | 32 passed (compose with volume, and CI-style) |
+| With Microsoft.Extensions 11.0.0 + Npgsql 11.0.0 | — | unit 43 passed; integration 95 passed (all DBs, incl. stress and otel) |
+| With SqlClient 7.1.2 and 8.0.0 | — | SqlServer 32 passed with each (incl. stress and otel) |
+| Build with SDK 11.0.100 (no `global.json`) | — | 0 errors; unit and generator tests pass |
 | Known vulnerabilities (including transitive packages) | 1 moderate | none |
