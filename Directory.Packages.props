@@ -3,22 +3,27 @@
 		Central Package Management: every NuGet version in the repo lives here.
 		Projects reference packages WITHOUT a Version attribute.
 
-		Every version is a range: [tested, nextMajor)
+		Every version is a range: [built-against, first-untested-major)
 		- Lower bound (inclusive) = the version we build and test against. NuGet resolves a range to
 		  its LOWEST available version, so our own builds stay deterministic and use exactly this.
-		- Upper bound (exclusive) = the next major. The range is written as-is into the published
-		  .nuspec, so consumers of EvDb packages may move to any newer minor/patch without a
-		  downgrade/conflict error, while a breaking major is kept out.
+		- Upper bound (exclusive) = the first major we have NOT tested. Normally that is the next
+		  major. When a newer major has been run through the full test suite, the ceiling moves past
+		  it (marked "tested with" below). The range is written as-is into the published .nuspec, so
+		  consumers can move to any newer minor/patch, or to a tested newer major, without NuGet
+		  conflicts (NU1107 error / NU1608 warning), while untested majors stay out.
 		- For 0.x packages the ceiling is the next MINOR (SemVer: below 1.0 a minor may break).
-		- To upgrade: raise the lower bound (and the ceiling when moving to a new major).
+		- To upgrade: raise the lower bound. To allow a new major: test with it, then raise the ceiling.
 
-		Version policy (target framework: net10.0):
-		- .NET platform packages (Microsoft.Extensions.*, EF Core, System.*) track the latest
-		  10.0.x servicing release, matching the net10.0 shared framework. 11.x packages exist
-		  but would mix two platform majors in one app (EF Core 11 / Npgsql EF 11 don't even
-		  support net10.0).
-		- Npgsql follows the same major as EF Core / .NET (10.x).
-		- Microsoft.Data.SqlClient stays on 6.x: EF Core 10 (SqlServer provider) is built against 6.1.
+		Version policy (target framework: net10.0; consumers may run on .NET 10 or .NET 11):
+		- .NET platform packages (Microsoft.Extensions.*, System.*) are built against the latest 10.0.x
+		  servicing release and also tested with 11.0.x. Since .NET 11 the core abstractions
+		  (Logging/DI/Configuration/Options/Hosting) ship inside the runtime, but .NET 10 consumers
+		  that adopt any 11.x package (e.g. Hosting 11, Caching.Memory 11, Npgsql 11) need the 11.x
+		  abstractions, so a "< 11.0.0" ceiling made their restore FAIL (NU1107).
+		- EF Core / Npgsql EF Core are test-only and stay on 10.x: their 11.x versions require net11.0.
+		- Npgsql: built against 10.x, tested with 11.x (needs the 11.x abstractions on net10.0).
+		- Microsoft.Data.SqlClient: built against 6.1 (what EF Core 10 uses), tested with 7.1 (what
+		  EF Core 11 uses) and 8.0.
 		- Roslyn (Microsoft.CodeAnalysis.*) for the source generator / analyzers is pinned to the
 		  version that shipped with the FIRST .NET 10 SDK (10.0.100 = Roslyn 5.0). A generator
 		  compiled against a newer Roslyn than the consumer's compiler is silently not loaded.
@@ -33,9 +38,11 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<DotNetPlatformVersion>[10.0.15, 11.0.0)</DotNetPlatformVersion>
+		<!-- built against 10.0.x, tested with 11.0.x -->
+		<DotNetPlatformVersion>[10.0.15, 12.0.0)</DotNetPlatformVersion>
 		<DotNetExtensionsVersion>[11.0.1, 12.0.0)</DotNetExtensionsVersion>
-		<NpgsqlVersion>[10.0.4, 11.0.0)</NpgsqlVersion>
+		<!-- built against 10.x, tested with 11.x -->
+		<NpgsqlVersion>[10.0.4, 12.0.0)</NpgsqlVersion>
 		<RoslynVersion>[5.0.0, 6.0.0)</RoslynVersion>
 		<OpenTelemetryVersion>[1.21.0, 2.0.0)</OpenTelemetryVersion>
 		<AwsSdkVersion>[4.1.0.2, 5.0.0)</AwsSdkVersion>
@@ -45,7 +52,7 @@
 		<XunitVersion>[2.9.3, 3.0.0)</XunitVersion>
 	</PropertyGroup>
 
-	<!-- .NET platform (10.0.x) -->
+	<!-- .NET platform (built against 10.0.x, tested with 11.0.x) -->
 	<ItemGroup>
 		<PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="$(DotNetPlatformVersion)" />
 		<PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="$(DotNetPlatformVersion)" />
@@ -57,7 +64,8 @@
 		<PackageVersion Include="Microsoft.Extensions.Logging" Version="$(DotNetPlatformVersion)" />
 		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(DotNetPlatformVersion)" />
 		<PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="$(DotNetPlatformVersion)" />
-		<PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="$(DotNetPlatformVersion)" />
+		<!-- Test-only. EF Core 11 requires net11.0, so it stays on 10.x. -->
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="[10.0.15, 11.0.0)" />
 	</ItemGroup>
 
 	<!-- dotnet/extensions (ships independently; 11.x supports net10.0 on top of 10.0.x platform packages) -->
@@ -76,10 +84,12 @@
 	<!-- Data stores -->
 	<ItemGroup>
 		<PackageVersion Include="Dapper" Version="[2.1.100, 3.0.0)" />
-		<PackageVersion Include="Microsoft.Data.SqlClient" Version="[6.1.8, 7.0.0)" />
+		<!-- built against 6.1 (EF Core 10), tested with 7.1 (EF Core 11) and 8.0 -->
+		<PackageVersion Include="Microsoft.Data.SqlClient" Version="[6.1.8, 9.0.0)" />
 		<PackageVersion Include="MongoDB.Driver" Version="[3.14.1, 4.0.0)" />
 		<PackageVersion Include="Npgsql" Version="$(NpgsqlVersion)" />
-		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(NpgsqlVersion)" />
+		<!-- Test-only. Npgsql EF Core 11 requires net11.0, so it stays on 10.x. -->
+		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="[10.0.4, 11.0.0)" />
 		<PackageVersion Include="Npgsql.OpenTelemetry" Version="$(NpgsqlVersion)" />
 		<PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="[13.6.5, 14.0.0)" />
 	</ItemGroup>
