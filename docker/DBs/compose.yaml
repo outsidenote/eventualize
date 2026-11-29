@@ -45,13 +45,18 @@ services:
     
   psql:
     container_name: psql-event-source
+    # Same image as CI (.github/workflows/dotnet-tests.yml).
     image: postgres:latest
     environment:
       POSTGRES_USER: test_user
       POSTGRES_PASSWORD: MasadNetunim12!@
       POSTGRES_DB: test_db
     volumes:
-      - psql:/var/lib/postgresql/data
+      # postgres:18+ keeps data in /var/lib/postgresql/<major>/docker and refuses to start with a
+      # mount at the old /var/lib/postgresql/data path. Mounting the parent also lets a future
+      # major run next to the old cluster (pg_upgrade --link). After a major bump, if you don't
+      # need the old data: docker compose down -v
+      - psql:/var/lib/postgresql
       - ./dev/docker_psql_init:/docker-entrypoint-initdb.d
     ports:
       - 5432:5432

@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
-		<TargetFramework>net8.0</TargetFramework>
+		<TargetFramework>net10.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<InvariantGlobalization>true</InvariantGlobalization>
@@ -28,14 +28,14 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Cocona" Version="[2.2.0,)" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="[9.0.7,10.0.0)" />
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="[9.0.7,10.0.0)" />
+		<PackageReference Include="Cocona" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Extensions.Logging" Version="[9.0.7,10.0.0)" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Console" Version="[9.0.7,10.0.0)" />
+		<PackageReference Include="Microsoft.Extensions.Logging" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Console" />
 	</ItemGroup>
 
 	<ItemGroup>

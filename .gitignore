@@ -350,3 +350,6 @@ dist
 /Tests/EvDb.StressTestsWebApi/appsettings.Development.json
 /docker/localstack/localstack/
 /global.json
+
+# Verify snapshot testing: unaccepted snapshots
+*.received.*

@@ -17,8 +17,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Swashbuckle.AspNetCore" Version="[9.0.3,10.0.0)" />
-		<PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="[9.0.3,10.0.0)" />
+		<PackageReference Include="Swashbuckle.AspNetCore" />
+		<PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -30,15 +30,15 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="[1.12.0,)" />
-		<PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="[1.12.0,)" />
-		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="[1.12.0,)" />
-		<PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="[1.12.0,)" />
-		<PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="[1.12.0,)" />
-		<!--<PackageReference Include="OpenTelemetry.Instrumentation.Process" Version="[0.5.0-beta.7,)" />-->
-		<PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="[9.0.7,10.0.0)" />
-		<!--<PackageReference Include="OpenTelemetry.Instrumentation.StackExchangeRedis" Version="[1.9.0-beta.1,)" />
-		<PackageReference Include="OpenTelemetry.Instrumentation.SqlClient" Version="[1.9.0-beta.1,)" />-->
+		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+		<PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.Runtime" />
+		<!--<PackageReference Include="OpenTelemetry.Instrumentation.Process" />-->
+		<PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
+		<!--<PackageReference Include="OpenTelemetry.Instrumentation.StackExchangeRedis" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.SqlClient" />-->
 	</ItemGroup>
 
 	<ItemGroup>

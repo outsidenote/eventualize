@@ -1,0 +1,21 @@
+{
+    // VS Code prompts contributors to install these when the folder is opened.
+    "recommendations": [
+        // C# Dev Kit: Solution Explorer, test explorer, project system (pulls in the C# extension)
+        "ms-dotnettools.csdevkit",
+        // C# extension: Roslyn language server, debugger, source-generated document support
+        "ms-dotnettools.csharp",
+        // .NET runtime acquisition used by the two extensions above
+        "ms-dotnettools.vscode-dotnet-runtime",
+        // Applies .editorconfig to non-C# files (Roslyn already reads it for *.cs)
+        "editorconfig.editorconfig",
+        // docker/ compose files for Mongo, SQL Server, Postgres, Kafka used by integration tests
+        "ms-azuretools.vscode-docker"
+    ],
+    "unwantedRecommendations": [
+        // Superseded by C# Dev Kit's built-in Test Explorer; running both duplicates test discovery
+        "formulahendry.dotnet-test-explorer",
+        // OmniSharp-era extension; conflicts with the Roslyn-based C# extension
+        "ms-vscode.csharp"
+    ]
+}

@@ -13,7 +13,7 @@ using System.Threading.Tasks.Dataflow;
 using Xunit.Abstractions;
 
 
-[Collection("Stress")]
+[Collection("stress")]
 [Trait("Kind", "Integration:stress")]
 public abstract class ChangeStreamStressBaseTests : BaseIntegrationTests
 {

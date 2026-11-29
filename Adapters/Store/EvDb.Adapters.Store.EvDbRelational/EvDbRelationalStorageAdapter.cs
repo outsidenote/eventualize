@@ -46,17 +46,23 @@ public abstract class EvDbRelationalStorageAdapter :
 
     async Task<DbConnection> InitAsync()
     {
-        int i = 0;
-        do
+        for (int i = 0; ; i++)
         {
+            DbConnection connection = _factory.CreateConnection();
             try
             {
-                DbConnection connection = _factory.CreateConnection();
                 await connection.OpenAsync();
                 return connection;
             }
             catch (Exception ex)
             {
+                await connection.DisposeAsync();
+
+                // Opening enlists in the ambient transaction; once that transaction is aborted
+                // (e.g. the caller's TransactionScope timed out), no retry can succeed.
+                if (IsAmbientTransactionUnusable(ex))
+                    throw;
+
                 var shouldRetry = ShouldRetryOnConnectionError(ex, i);
                 if (!shouldRetry)
                     throw;
@@ -78,7 +84,22 @@ public abstract class EvDbRelationalStorageAdapter :
 
                 // todo; [bnaya 1/06/2025] Add Metric
             }
-        } while (true);
+        }
+
+        static bool IsAmbientTransactionUnusable(Exception ex)
+        {
+            if (ex is TransactionException)
+                return true;
+            try
+            {
+                return Transaction.Current is { } ambient &&
+                       ambient.TransactionInformation.Status != TransactionStatus.Active;
+            }
+            catch (ObjectDisposedException)
+            {
+                return true;
+            }
+        }
     }
 
     #endregion // Ctor
@@ -517,7 +538,6 @@ public abstract class EvDbRelationalStorageAdapter :
         CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
-        using DbConnection conn = await InitAsync();
         string saveEventsQuery = StreamQueries.SaveEvents;
         _logger.LogQuery(saveEventsQuery);
 
@@ -528,19 +548,22 @@ public abstract class EvDbRelationalStorageAdapter :
             using var tx = new TransactionScope(TransactionScopeOption.Required,
                                                 TX_TIMEOUT,
                                                 TransactionScopeAsyncFlowOption.Enabled);
+            // Open inside the scope: a connection enlists only in the transaction that is
+            // ambient when it opens. Opened before the scope, events and outbox would commit separately.
+            using DbConnection conn = await InitAsync();
             int affctedEvents;
             IImmutableDictionary<EvDbShardName, int> affectedOnOutbox;
 
             if (IsSupportConcurrentCommands)
             {
-                Task<int> affctedEventsTask = StoreEventsAsync();
-                affectedOnOutbox = await StoreOutboxAsync();
+                Task<int> affctedEventsTask = StoreEventsAsync(conn);
+                affectedOnOutbox = await StoreOutboxAsync(conn);
                 affctedEvents = await affctedEventsTask;
             }
             else
             {
-                affctedEvents = await StoreEventsAsync();
-                affectedOnOutbox = await StoreOutboxAsync();
+                affctedEvents = await StoreEventsAsync(conn);
+                affectedOnOutbox = await StoreOutboxAsync(conn);
             }
 
             tx.Complete();
@@ -559,7 +582,7 @@ public abstract class EvDbRelationalStorageAdapter :
 
         #region StoreEventsAsync
 
-        async Task<int> StoreEventsAsync()
+        async Task<int> StoreEventsAsync(DbConnection conn)
         {
             int affctedEvents;
             using (_trace.StartActivity("EvDb.StoreEvents"))
@@ -579,7 +602,7 @@ public abstract class EvDbRelationalStorageAdapter :
 
         #region StoreOutboxAsync
 
-        async Task<IImmutableDictionary<EvDbShardName, int>> StoreOutboxAsync()
+        async Task<IImmutableDictionary<EvDbShardName, int>> StoreOutboxAsync(DbConnection conn)
         {
             IImmutableDictionary<EvDbShardName, int> affectedOnOutbox =
                                     ImmutableDictionary<EvDbShardName, int>.Empty;

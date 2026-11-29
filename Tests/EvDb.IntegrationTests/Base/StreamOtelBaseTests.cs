@@ -37,6 +37,7 @@ public abstract class StreamOtelBaseTests : BaseIntegrationTests
     public async Task Stream_Outbox_Succeed()
     {
         using var activity = TraceSource.StartActivity("test-scope");
+        Assert.NotNull(activity); // the TracerProvider above samples the "Test" source
 
         var streamId = Steps.GenerateStreamId();
         IEvDbSchoolStream stream = await StorageContext
@@ -51,10 +52,10 @@ public abstract class StreamOtelBaseTests : BaseIntegrationTests
             ICollection<EvDbMessageRecord> defaultscommandsCollection = await GetOutboxAsync(EvDbShardName.Default).ToEnumerableAsync();
             EvDbMessageRecord[] defaults = defaultscommandsCollection!.ToArray();
 
-            for (int i = 1; i <= defaults.Length; i++)
+            Assert.NotEmpty(defaults);
+            foreach (EvDbMessageRecord item in defaults)
             {
-                EvDbMessageRecord item = defaults[i - 1];
-                item.AssertTelemetryContextEquals(activity);
+                item.AssertSameTrace(activity);
             }
         }
     }

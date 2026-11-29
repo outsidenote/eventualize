@@ -17,12 +17,15 @@ internal static class Steps
     #region CreateFactory
 
     public static IEvDbSchoolStreamFactory CreateFactory(
-        this EvDbStorageContext storageContext, StoreType storeType, EvDbStreamTestingStorage testingStore)
+        this EvDbStorageContext storageContext,
+        StoreType storeType,
+        EvDbStreamTestingStorage testingStore,
+        params IEvDbOutboxTransformer[] transformers)
     {
         var builder = CoconaApp.CreateBuilder();
         var services = builder.Services;
         services.AddEvDb()
-                .AddSchoolStreamFactory(c => c.ChooseStoreAdapter(storeType, testingStore), storageContext)
+                .AddSchoolStreamFactory(c => c.ChooseStoreAdapter(storeType, testingStore, transformers), storageContext)
                 .DefaultSnapshotConfiguration(c => c.ChooseSnapshotAdapter(storeType, testingStore));
         var sp = services.BuildServiceProvider();
         IEvDbSchoolStreamFactory factory = sp.GetRequiredService<IEvDbSchoolStreamFactory>();

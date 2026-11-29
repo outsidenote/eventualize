@@ -1,5 +1,33 @@
 {
-    "dotnet.defaultSolution": "EventSourcing.sln",
-    "dotnet-test-explorer.testProjectPath": "**/*Tests.csproj",
-    "dotnet-test-explorer.enableTelemetry": false
+    // ---- Solution / language server ----
+    "dotnet.defaultSolution": "EvDb.sln",
+    "dotnet.automaticallyCreateSolutionInWorkspace": false,
+    // Roslyn LSP (not OmniSharp) is required for source-generated documents to show up
+    // in Go to Definition / Find All References.
+    "dotnet.server.useOmnisharp": false,
+    "dotnet.backgroundAnalysis.analyzerDiagnosticsScope": "openFiles",
+    "dotnet.backgroundAnalysis.compilerDiagnosticsScope": "openFiles",
+    "dotnet.completion.showCompletionItemsFromUnimportedNamespaces": true,
+    "dotnet.formatting.organizeImportsOnFormat": true,
+
+    // ---- Editor ----
+    "[csharp]": {
+        "editor.defaultFormatter": "ms-dotnettools.csharp"
+    },
+    "files.associations": {
+        "*.props": "xml",
+        "*.targets": "xml"
+    },
+
+    // ---- Keep bin/obj out of search and the file watcher ----
+    // (obj/ is not hidden from the Explorer so emitted generator output,
+    //  obj/<Configuration>/<TFM>/generated/**, stays browsable.)
+    "search.exclude": {
+        "**/bin": true,
+        "**/obj": true
+    },
+    "files.watcherExclude": {
+        "**/bin/**": true,
+        "**/obj/**": true
+    }
 }

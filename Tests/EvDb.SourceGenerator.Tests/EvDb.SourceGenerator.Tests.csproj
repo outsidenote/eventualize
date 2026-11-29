@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<LangVersion>14.0</LangVersion>
+		<IsPackable>false</IsPackable>
+		<GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+		<IsTestProject>true</IsTestProject>
+		<GenerateDocumentationFile>false</GenerateDocumentationFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.NET.Test.Sdk" />
+		<PackageReference Include="xunit" />
+		<PackageReference Include="xunit.runner.visualstudio">
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
+		<!-- Snapshot testing of generator output (*.verified.cs files next to the tests) -->
+		<PackageReference Include="Verify.Xunit" />
+		<PackageReference Include="Verify.SourceGenerators" />
+		<!-- The generator references Roslyn privately (so it doesn't flow to NuGet consumers);
+		     the harness drives the generators directly, so it needs Roslyn itself. -->
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Referenced as a regular assembly (NOT OutputItemType=Analyzer) so tests can
+		     instantiate the generators and drive them in-process: breakpoints in the
+		     generator code are hit when debugging a test. -->
+		<ProjectReference Include="..\..\EvDb.SourceGenerator\EvDb.SourceGenerator.csproj" />
+		<!-- Provides the attribute types (EvDbStreamFactory, EvDbDefineEventPayload, ...) and the
+		     base types the generated code compiles against. -->
+		<ProjectReference Include="..\..\EvDb.Core\EvDb.Core.csproj" />
+	</ItemGroup>
+
+</Project>

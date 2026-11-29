@@ -10,7 +10,7 @@ namespace EvDb.Core;
 public partial record EvDbStoredSnapshotResult(
             long Offset,
             DateTimeOffset? StoredAt,
-            byte[] State) : EvDbStoredSnapshotResultBase(Offset, StoredAt), IEvDbStoredSnapshot
+            [property: OrderedEquality] byte[] State) : EvDbStoredSnapshotResultBase(Offset, StoredAt), IEvDbStoredSnapshot
 {
     public EvDbStoredSnapshotResult() : this(0, null, Array.Empty<byte>()) { }
 

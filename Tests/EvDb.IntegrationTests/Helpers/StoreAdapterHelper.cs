@@ -20,21 +20,22 @@ public static class StoreAdapterHelper
     public static EvDbStreamStoreRegistrationContext ChooseStoreAdapter(
                                         this EvDbStreamStoreRegistrationContext context,
                                         StoreType storeType,
-                                        EvDbStreamTestingStorage testingStore)
+                                        EvDbStreamTestingStorage testingStore,
+                                        params IEvDbOutboxTransformer[] transformers)
     {
         switch (storeType)
         {
             case StoreType.SqlServer:
-                context.UseSqlServerStoreForEvDbStream();
+                context.UseSqlServerStoreForEvDbStream(transformers);
                 break;
             case StoreType.Postgres:
-                context.UsePostgresStoreForEvDbStream();
+                context.UsePostgresStoreForEvDbStream(transformers);
                 break;
             case StoreType.MongoDB:
-                context.UseMongoDBStoreForEvDbStream(EvDbMongoDBCreationMode.None);
+                context.UseMongoDBStoreForEvDbStream(EvDbMongoDBCreationMode.None, transformers);
                 break;
             case StoreType.Testing:
-                context.UseTestingStoreForEvDbStream(testingStore);
+                context.UseTestingStoreForEvDbStream(testingStore, transformers);
                 break;
             default:
                 throw new NotImplementedException();
@@ -177,7 +178,7 @@ public static class StoreAdapterHelper
 
         var configuration = new ConfigurationBuilder()
             .SetBasePath(AppDomain.CurrentDomain.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false) // read once; a watcher per call exhausts Linux inotify instances
         .Build();
 
         string connectionKey = storeType switch

@@ -7,9 +7,6 @@
 		</None>
 	</ItemGroup>
 	
-	<ItemGroup>
-		<PackageReference Update="Microsoft.SourceLink.GitHub" Version="[8.0.0,)" />
-	</ItemGroup>
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\EvDb.Core\EvDb.Core.csproj" />

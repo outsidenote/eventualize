@@ -1,0 +1,147 @@
+<Project>
+	<!--
+		Central Package Management: every NuGet version in the repo lives here.
+		Projects reference packages WITHOUT a Version attribute.
+
+		Every version is a range: [built-against, first-untested-major)
+		- Lower bound (inclusive) = the version we build and test against. NuGet resolves a range to
+		  its LOWEST available version, so our own builds stay deterministic and use exactly this.
+		- Upper bound (exclusive) = the first major we have NOT tested. Normally that is the next
+		  major. When a newer major has been run through the full test suite, the ceiling moves past
+		  it (marked "tested with" below). The range is written as-is into the published .nuspec, so
+		  consumers can move to any newer minor/patch, or to a tested newer major, without NuGet
+		  conflicts (NU1107 error / NU1608 warning), while untested majors stay out.
+		- For 0.x packages the ceiling is the next MINOR (SemVer: below 1.0 a minor may break).
+		- To upgrade: raise the lower bound. To allow a new major: test with it, then raise the ceiling.
+
+		Version policy (target framework: net10.0; consumers may run on .NET 10 or .NET 11):
+		- .NET platform packages (Microsoft.Extensions.*, System.*) are built against the latest 10.0.x
+		  servicing release and also tested with 11.0.x. Since .NET 11 the core abstractions
+		  (Logging/DI/Configuration/Options/Hosting) ship inside the runtime, but .NET 10 consumers
+		  that adopt any 11.x package (e.g. Hosting 11, Caching.Memory 11, Npgsql 11) need the 11.x
+		  abstractions, so a "< 11.0.0" ceiling made their restore FAIL (NU1107).
+		- EF Core / Npgsql EF Core are test-only and stay on 10.x: their 11.x versions require net11.0.
+		- Npgsql: built against 10.x, tested with 11.x (needs the 11.x abstractions on net10.0).
+		- Microsoft.Data.SqlClient: built against 6.1 (what EF Core 10 uses), tested with 7.1 (what
+		  EF Core 11 uses) and 8.0.
+		- Roslyn (Microsoft.CodeAnalysis.*) for the source generator / analyzers is pinned to the
+		  version that shipped with the FIRST .NET 10 SDK (10.0.100 = Roslyn 5.0). A generator
+		  compiled against a newer Roslyn than the consumer's compiler is silently not loaded.
+		- Everything else: latest stable (latest prerelease only where no stable exists).
+
+		CentralPackageTransitivePinningEnabled also applies these versions to transitive
+		dependencies, so every project resolves exactly one version of each package.
+	-->
+	<PropertyGroup>
+		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+		<CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<!-- built against 10.0.x, tested with 11.0.x -->
+		<DotNetPlatformVersion>[10.0.15, 12.0.0)</DotNetPlatformVersion>
+		<DotNetExtensionsVersion>[11.0.1, 12.0.0)</DotNetExtensionsVersion>
+		<!-- built against 10.x, tested with 11.x -->
+		<NpgsqlVersion>[10.0.4, 12.0.0)</NpgsqlVersion>
+		<RoslynVersion>[5.0.0, 6.0.0)</RoslynVersion>
+		<OpenTelemetryVersion>[1.21.0, 2.0.0)</OpenTelemetryVersion>
+		<AwsSdkVersion>[4.1.0.2, 5.0.0)</AwsSdkVersion>
+		<ConfluentVersion>[2.16.0, 3.0.0)</ConfluentVersion>
+		<TestcontainersVersion>[4.17.0, 5.0.0)</TestcontainersVersion>
+		<SwashbuckleVersion>[11.0.1, 12.0.0)</SwashbuckleVersion>
+		<XunitVersion>[2.9.3, 3.0.0)</XunitVersion>
+	</PropertyGroup>
+
+	<!-- .NET platform (built against 10.0.x, tested with 11.0.x) -->
+	<ItemGroup>
+		<PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="$(DotNetPlatformVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="$(DotNetPlatformVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="$(DotNetPlatformVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(DotNetPlatformVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(DotNetPlatformVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(DotNetPlatformVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(DotNetPlatformVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.Logging" Version="$(DotNetPlatformVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(DotNetPlatformVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="$(DotNetPlatformVersion)" />
+		<!-- Test-only. EF Core 11 requires net11.0, so it stays on 10.x. -->
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="[10.0.15, 11.0.0)" />
+	</ItemGroup>
+
+	<!-- dotnet/extensions (ships independently; 11.x supports net10.0 on top of 10.0.x platform packages) -->
+	<ItemGroup>
+		<PackageVersion Include="Microsoft.Extensions.Resilience" Version="$(DotNetExtensionsVersion)" />
+		<PackageVersion Include="Microsoft.Extensions.Telemetry.Abstractions" Version="$(DotNetExtensionsVersion)" />
+	</ItemGroup>
+
+	<!-- Roslyn: source generator, analyzers, code fixes -->
+	<ItemGroup>
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(RoslynVersion)" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="[5.12.0, 6.0.0)" />
+	</ItemGroup>
+
+	<!-- Data stores -->
+	<ItemGroup>
+		<PackageVersion Include="Dapper" Version="[2.1.100, 3.0.0)" />
+		<!-- built against 6.1 (EF Core 10), tested with 7.1 (EF Core 11) and 8.0 -->
+		<PackageVersion Include="Microsoft.Data.SqlClient" Version="[6.1.8, 9.0.0)" />
+		<PackageVersion Include="MongoDB.Driver" Version="[3.14.1, 4.0.0)" />
+		<PackageVersion Include="Npgsql" Version="$(NpgsqlVersion)" />
+		<!-- Test-only. Npgsql EF Core 11 requires net11.0, so it stays on 10.x. -->
+		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="[10.0.4, 11.0.0)" />
+		<PackageVersion Include="Npgsql.OpenTelemetry" Version="$(NpgsqlVersion)" />
+		<PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="[13.6.5, 14.0.0)" />
+	</ItemGroup>
+
+	<!-- Messaging / cloud -->
+	<ItemGroup>
+		<PackageVersion Include="AWSSDK.SimpleNotificationService" Version="$(AwsSdkVersion)" />
+		<PackageVersion Include="AWSSDK.SQS" Version="$(AwsSdkVersion)" />
+		<PackageVersion Include="Confluent.Kafka" Version="$(ConfluentVersion)" />
+		<PackageVersion Include="Confluent.SchemaRegistry.Serdes.Avro" Version="$(ConfluentVersion)" />
+	</ItemGroup>
+
+	<!-- OpenTelemetry -->
+	<ItemGroup>
+		<PackageVersion Include="OpenTelemetry" Version="$(OpenTelemetryVersion)" />
+		<PackageVersion Include="OpenTelemetry.Api" Version="$(OpenTelemetryVersion)" />
+		<PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
+		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryVersion)" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryVersion)" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="$(OpenTelemetryVersion)" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="$(OpenTelemetryVersion)" />
+		<!-- No stable release exists for these two -->
+		<PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="[1.21.0-rc.1, 2.0.0)" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.StackExchangeRedis" Version="[1.21.0-beta.1, 2.0.0)" />
+	</ItemGroup>
+
+	<!-- Libraries / tooling -->
+	<ItemGroup>
+		<PackageVersion Include="BenchmarkDotNet" Version="[0.15.8, 0.16.0)" />
+		<PackageVersion Include="Bogus" Version="[35.6.5, 36.0.0)" />
+		<PackageVersion Include="Cocona" Version="[2.2.0, 3.0.0)" />
+		<PackageVersion Include="Generator.Equals" Version="[4.1.0, 5.0.0)" />
+		<PackageVersion Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="[1.23.0, 2.0.0)" />
+		<PackageVersion Include="Riok.Mapperly" Version="[4.3.1, 5.0.0)" />
+		<PackageVersion Include="Swashbuckle.AspNetCore" Version="$(SwashbuckleVersion)" />
+		<PackageVersion Include="Swashbuckle.AspNetCore.SwaggerGen" Version="$(SwashbuckleVersion)" />
+	</ItemGroup>
+
+	<!-- Testing -->
+	<ItemGroup>
+		<PackageVersion Include="coverlet.collector" Version="[10.1.1, 11.0.0)" />
+		<PackageVersion Include="FakeItEasy" Version="[9.0.1, 10.0.0)" />
+		<PackageVersion Include="FakeItEasy.Analyzer.CSharp" Version="[6.1.1, 7.0.0)" />
+		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="[18.12.0, 19.0.0)" />
+		<PackageVersion Include="Testcontainers.MongoDb" Version="$(TestcontainersVersion)" />
+		<PackageVersion Include="Testcontainers.MsSql" Version="$(TestcontainersVersion)" />
+		<PackageVersion Include="Testcontainers.PostgreSql" Version="$(TestcontainersVersion)" />
+		<PackageVersion Include="Verify.SourceGenerators" Version="[2.5.0, 3.0.0)" />
+		<PackageVersion Include="Verify.Xunit" Version="[31.12.5, 32.0.0)" />
+		<PackageVersion Include="xunit" Version="$(XunitVersion)" />
+		<PackageVersion Include="xunit.assert" Version="$(XunitVersion)" />
+		<PackageVersion Include="xunit.runner.visualstudio" Version="[4.0.1, 5.0.0)" />
+	</ItemGroup>
+</Project>
