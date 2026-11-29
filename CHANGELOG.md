@@ -98,6 +98,28 @@ The packages target `net10.0` only, and .NET 11 applications consume them as the
   - A debugger attach configuration.
 - **CI runs the source generator tests.**
 - **`global.net10.json`:** an SDK pin template, `10.0.100` with `latestFeature` roll-forward. `global.net8.json` and `global.net9.json` were removed.
+- **Draft design: one round trip per save** (`docs/superpowers/specs/2026-11-29-batched-stream-store-design.md`). For consideration only; not approved or planned.
+
+### Fixed
+
+All three bugs below were already on `main`. They surfaced while running every suite repeatedly in full parallel runs.
+
+- **SqlServer and Postgres saves are atomic.** `StoreAsync` opened its connection *before* creating its `TransactionScope`. A connection enlists only in the transaction that is ambient when it opens, so without a caller transaction the scope covered nothing: events and outbox messages committed separately. If the outbox write failed, the events stayed committed and their messages were lost.
+  - The connection now opens inside the scope.
+  - Each save without a caller transaction now runs in a local database transaction (begin and commit), and the adapter's 5 s transaction timeout now applies to it.
+  - Saves inside a caller's `TransactionScope` behave as before.
+  - MongoDB was not affected; it already used a session transaction.
+- **`StoreAsync` no longer hangs when opening a connection fails.** The connection retry loop never incremented its retry counter.
+  - SqlServer retried *any* open failure forever, with no delay. The process sat at full CPU while the database was idle.
+  - One trigger: a save inside a caller `TransactionScope` that had already timed out.
+  - Postgres retried "too many connections" (`53300`) forever.
+  - Now:
+    - the counter increments, so the retry limit and back-off apply as designed;
+    - a connection whose open failed is disposed;
+    - nothing is retried once the ambient transaction is aborted, because no retry can succeed.
+- **SqlServer no longer runs a save's commands concurrently on one connection.** The events insert and the outbox inserts for each shard ran at the same time on one `SqlConnection`. That relies on MARS, which is not thread-safe, and it intermittently failed with "The connection is broken and recovery is not possible".
+  - Commands now run one after another, as they already did for Postgres. The server ran them one at a time anyway.
+  - `MultipleActiveResultSets=True` is no longer required in SqlServer connection strings.
 
 ### Infrastructure
 
@@ -110,6 +132,14 @@ The packages target `net10.0` only, and .NET 11 applications consume them as the
 - **OpenTelemetry SqlClient instrumentation 1.21:** the removed `SetDbStatementFor*` options were dropped. Sanitized statement text is recorded by default.
 - **Integration tests no longer leak an `ActivityListener`:** the AWS and Kafka `SinkMessages_WithTelemetry_Succeed` tests now dispose it. The leaked listener kept EvDb's trace sources sampled for the rest of the run, so in a full run the `Stream_Outbox_Succeed` OTel tests stored EvDb's own trace context and failed. CI never showed this because it doesn't run the sink tests.
 - **Stress tests now run alone, as intended:** they used `[Collection("Stress")]`, which doesn't match the `"stress"` collection definition (`DisableParallelization = true`) because xUnit compares names case-sensitively, so they ran in parallel with everything else. In a full run, `SqlServerStressTests.StreamFactory_Stress_Succeed` grew from 5 s to past its 30 s timeout. Teardown then dropped its tables while its workers were still running (`Invalid object name ..._events`).
+- **OTel tests are robust to other listeners in the process:** `ActivitySource.AddActivityListener` is process-wide.
+  - `Stream_Outbox_Succeed` now checks that the stored telemetry context belongs to the test's trace (same trace id), instead of comparing the whole context. When anything listens to EvDb's sources, the stored span is EvDb's own child span, and that is correct too.
+  - The AWS and Kafka `SinkMessages_WithTelemetry_Succeed` tests record only activities in their own trace, or linked to it (`OtelTestHelpers.BelongsToTrace`). Sink publish activities reach the producer's trace through a link.
+- **New SqlServer and Postgres transaction tests:**
+  - `Stream_Store_Is_Atomic_When_Outbox_Fails`: an outbox transformer that throws must roll back the events.
+  - `Stream_Store_In_TimedOut_Tx_Fails_Fast`: a save inside a timed-out caller transaction must fail within seconds.
+  - Both failed before the fixes above.
+  - The test helpers `ChooseStoreAdapter` and `CreateFactory` accept outbox transformers.
 - **Known local issue:** `mongo:8` doesn't start on Docker Desktop VMs running Linux kernel 6.19 through 7.0.13 (MongoDB SERVER-121912). Update Docker Desktop to get a newer kernel. CI is not affected.
 
 ### Verified
@@ -125,3 +155,4 @@ The packages target `net10.0` only, and .NET 11 applications consume them as the
 | With SqlClient 7.1.2 and 8.0.0 | — | SqlServer 32 passed with each (incl. stress and otel) |
 | Build with SDK 11.0.100 (no `global.json`) | — | 0 errors; unit and generator tests pass |
 | Known vulnerabilities (including transitive packages) | 1 moderate | none |
+| Whole solution, 3 consecutive full runs (all DBs, sinks, stress and OTel in one run, hang guard 5 min) | `main`: OTel and stress failed every run; "connection is broken" in 1 of 5 | each run: generator 5, unit 43 (4 skipped), integration 155 passed (1 skipped); 0 failed, no hang |
