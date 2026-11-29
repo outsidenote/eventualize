@@ -12,7 +12,7 @@ using Xunit.Abstractions;
 namespace EvDb.Core.Tests;
 
 [Trait("Kind", "Integration:stress")]
-[Collection("Stress")]
+[Collection("stress")]
 public abstract class StressBaseTests : BaseIntegrationTests
 {
     private readonly IEvDbDemoStreamFactory _factory;

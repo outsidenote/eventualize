@@ -109,6 +109,7 @@ The packages target `net10.0` only, and .NET 11 applications consume them as the
 - **Testcontainers 4.17 API changes in integration tests:** the image is now passed to the `ContainerBuilder` constructor, and `UntilPortIsAvailable` became `UntilInternalTcpPortIsAvailable`.
 - **OpenTelemetry SqlClient instrumentation 1.21:** the removed `SetDbStatementFor*` options were dropped. Sanitized statement text is recorded by default.
 - **Integration tests no longer leak an `ActivityListener`:** the AWS and Kafka `SinkMessages_WithTelemetry_Succeed` tests now dispose it. The leaked listener kept EvDb's trace sources sampled for the rest of the run, so in a full run the `Stream_Outbox_Succeed` OTel tests stored EvDb's own trace context and failed. CI never showed this because it doesn't run the sink tests.
+- **Stress tests now run alone, as intended:** they used `[Collection("Stress")]`, which doesn't match the `"stress"` collection definition (`DisableParallelization = true`) because xUnit compares names case-sensitively, so they ran in parallel with everything else. In a full run, `SqlServerStressTests.StreamFactory_Stress_Succeed` grew from 5 s to past its 30 s timeout. Teardown then dropped its tables while its workers were still running (`Invalid object name ..._events`).
 - **Known local issue:** `mongo:8` doesn't start on Docker Desktop VMs running Linux kernel 6.19 through 7.0.13 (MongoDB SERVER-121912). Update Docker Desktop to get a newer kernel. CI is not affected.
 
 ### Verified
