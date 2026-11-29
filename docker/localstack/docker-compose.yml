@@ -2,7 +2,7 @@ name: evdb-sample-localstack
 
 services:
   localstack:
-    image: localstack/localstack:latest
+    image: localstack/localstack:3.8
     container_name: localstack
     ports:
       - "4566:4566"   # Edge port

@@ -45,7 +45,7 @@ jobs:
           --health-retries=5
           --health-start-period=40s
       localstack:
-        image: localstack/localstack:latest
+        image: localstack/localstack:3.8
         env:
           SERVICES: sqs,sns
           DEBUG: 1

@@ -2,7 +2,7 @@
 
 services:
   localstack:
-    image: localstack/localstack:latest
+    image: localstack/localstack:3.8
     container_name: localstack
     environment:
       - AWS_ACCESS_KEY_ID=test
@@ -242,7 +242,7 @@ services:
     restart: unless-stopped
 
   init:
-    image: localstack/localstack:latest
+    image: localstack/localstack:3.8
     container_name: init
     depends_on:
       localstack:

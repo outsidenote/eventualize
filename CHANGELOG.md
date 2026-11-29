@@ -124,6 +124,7 @@ All three bugs below were already on `main`. They surfaced while running every s
 ### Infrastructure
 
 - **CI (`dotnet-tests.yml`, `dotnet-version-deployment.yml`) uses .NET SDK `10.0.x`.**
+- **LocalStack is pinned to `localstack/localstack:3.8`** in CI and in the `docker/localstack` and `docker/kafka-connect-loaclstack` compose files. `latest` now needs a `LOCALSTACK_AUTH_TOKEN`: without one it exits with code 55 ("License activation failed"). In CI the service container then fails to start, and the job fails before running any test. 3.8 is the community image the sink tests were verified against.
 - **Local and CI Postgres use `postgres:latest` (currently PostgreSQL 19).**
   - Postgres 18 and later store data in `/var/lib/postgresql/<major>/docker` and refuse to start with a volume mounted at the old `/var/lib/postgresql/data` path. The local compose file now mounts the volume at `/var/lib/postgresql`.
   - If you have an old local volume, recreate it with `docker compose down -v` in `docker/DBs`.
