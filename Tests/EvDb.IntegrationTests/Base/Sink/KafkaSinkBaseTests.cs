@@ -141,14 +141,16 @@ public abstract class KafkaSinkBaseTests : BaseIntegrationTests
     public virtual async Task KafkaSinkMessages_WithTelemetry_Succeed()
     {
         ConcurrentQueue<string> traces = new ConcurrentQueue<string>();
+        ActivityTraceId testTraceId = default; // set once the test root activity starts
         using ActivityListener listener = new()
         {
             ShouldListenTo = source => source.Name == "UnitTestSource" || source.Name.StartsWith("evdb", StringComparison.OrdinalIgnoreCase),
             Sample = (ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.AllData,
             ActivityStarted = activity =>
             {
-                // _output.WriteLine($"Started: {activity.DisplayName}");
-                traces.Enqueue($"Started: {activity.DisplayName}");
+                // The listener is process-wide: record only activities of this test's trace (see OtelTestHelpers).
+                if (activity.BelongsToTrace(testTraceId))
+                    traces.Enqueue($"Started: {activity.DisplayName}");
             },
             ActivityStopped = activity =>
             {
@@ -166,6 +168,8 @@ public abstract class KafkaSinkBaseTests : BaseIntegrationTests
 
         using var activitySource = new ActivitySource("UnitTestSource");
         using var activity = activitySource.StartActivity("TestActivity", ActivityKind.Internal);
+        Assert.NotNull(activity);
+        testTraceId = activity.TraceId;
 
         await KafkaSinkMessages_Succeed();
         Assert.Contains(traces, m => m.StartsWith("Started: EvDb.PublishTo"));
