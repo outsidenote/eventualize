@@ -79,6 +79,16 @@ internal class EvDbSqlServerStorageAdapter : EvDbRelationalStorageAdapter
 
     protected override string DatabaseType { get; } = "sql-server";
 
+    /// <summary>
+    /// Commands on one save run one after another.
+    /// Running them concurrently on a single <see cref="SqlConnection"/> needs MARS, and MARS is not
+    /// thread-safe: under load it intermittently failed with
+    /// "The connection is broken and recovery is not possible".
+    /// The server runs writes in one MARS session to completion one at a time anyway, so concurrency gained nothing.
+    /// It also means connection strings no longer need MultipleActiveResultSets=True.
+    /// </summary>
+    protected override bool IsSupportConcurrentCommands { get; } = false;
+
     protected override EvDbStreamAdapterQueryTemplates StreamQueries { get; }
 
     protected override EvDbSnapshotAdapterQueryTemplates SnapshotQueries { get; }
