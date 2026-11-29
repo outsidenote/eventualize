@@ -108,6 +108,7 @@ The packages target `net10.0` only, and .NET 11 applications consume them as the
 - **Benchmark Dockerfile** uses the `10.0` runtime and SDK images and copies `Directory.Packages.props`.
 - **Testcontainers 4.17 API changes in integration tests:** the image is now passed to the `ContainerBuilder` constructor, and `UntilPortIsAvailable` became `UntilInternalTcpPortIsAvailable`.
 - **OpenTelemetry SqlClient instrumentation 1.21:** the removed `SetDbStatementFor*` options were dropped. Sanitized statement text is recorded by default.
+- **Integration tests no longer leak an `ActivityListener`:** the AWS and Kafka `SinkMessages_WithTelemetry_Succeed` tests now dispose it. The leaked listener kept EvDb's trace sources sampled for the rest of the run, so in a full run the `Stream_Outbox_Succeed` OTel tests stored EvDb's own trace context and failed. CI never showed this because it doesn't run the sink tests.
 - **Known local issue:** `mongo:8` doesn't start on Docker Desktop VMs running Linux kernel 6.19 through 7.0.13 (MongoDB SERVER-121912). Update Docker Desktop to get a newer kernel. CI is not affected.
 
 ### Verified

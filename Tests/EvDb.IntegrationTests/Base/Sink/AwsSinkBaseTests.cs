@@ -208,7 +208,7 @@ public abstract class AwsSinkBaseTests : BaseIntegrationTests
                             bool isFifo)
     {
         ConcurrentQueue<string> traces = new ConcurrentQueue<string>();
-        ActivityListener listener = new()
+        using ActivityListener listener = new()
         {
             ShouldListenTo = source => source.Name == "UnitTestSource" || source.Name.StartsWith("evdb", StringComparison.OrdinalIgnoreCase),
             Sample = (ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.AllData,

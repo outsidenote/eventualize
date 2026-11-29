@@ -141,7 +141,7 @@ public abstract class KafkaSinkBaseTests : BaseIntegrationTests
     public virtual async Task KafkaSinkMessages_WithTelemetry_Succeed()
     {
         ConcurrentQueue<string> traces = new ConcurrentQueue<string>();
-        ActivityListener listener = new()
+        using ActivityListener listener = new()
         {
             ShouldListenTo = source => source.Name == "UnitTestSource" || source.Name.StartsWith("evdb", StringComparison.OrdinalIgnoreCase),
             Sample = (ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.AllData,
