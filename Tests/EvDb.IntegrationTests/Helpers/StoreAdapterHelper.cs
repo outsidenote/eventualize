@@ -20,21 +20,22 @@ public static class StoreAdapterHelper
     public static EvDbStreamStoreRegistrationContext ChooseStoreAdapter(
                                         this EvDbStreamStoreRegistrationContext context,
                                         StoreType storeType,
-                                        EvDbStreamTestingStorage testingStore)
+                                        EvDbStreamTestingStorage testingStore,
+                                        params IEvDbOutboxTransformer[] transformers)
     {
         switch (storeType)
         {
             case StoreType.SqlServer:
-                context.UseSqlServerStoreForEvDbStream();
+                context.UseSqlServerStoreForEvDbStream(transformers);
                 break;
             case StoreType.Postgres:
-                context.UsePostgresStoreForEvDbStream();
+                context.UsePostgresStoreForEvDbStream(transformers);
                 break;
             case StoreType.MongoDB:
-                context.UseMongoDBStoreForEvDbStream(EvDbMongoDBCreationMode.None);
+                context.UseMongoDBStoreForEvDbStream(EvDbMongoDBCreationMode.None, transformers);
                 break;
             case StoreType.Testing:
-                context.UseTestingStoreForEvDbStream(testingStore);
+                context.UseTestingStoreForEvDbStream(testingStore, transformers);
                 break;
             default:
                 throw new NotImplementedException();
