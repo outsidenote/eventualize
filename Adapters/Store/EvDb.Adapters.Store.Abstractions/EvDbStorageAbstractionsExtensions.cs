@@ -5,26 +5,33 @@ namespace EvDb.Core.Adapters;
 public static class EvDbStorageAbstractionsExtensions
 {
     /// <summary>
-    /// Groups the messages by their shard name.
+    /// Applies the outbox transformers and groups the messages by their shard name.
     /// </summary>
-    /// <param name="messages"></param>
-    /// <param name="transformers"></param>
-    /// <returns></returns>
+    /// <param name="messages">The messages to store.</param>
+    /// <param name="transformers">
+    /// Applied to every message as a pipeline, in registration order:
+    /// each transformer receives the payload the previous one returned.
+    /// Every message is stored once, whatever the number of transformers.
+    /// </param>
+    /// <returns>The transformed messages, grouped by shard.</returns>
     public static IEnumerable<IGrouping<EvDbShardName, EvDbMessageRecord>> GroupByShards(
                         this IImmutableList<EvDbMessage> messages,
                         IImmutableList<IEvDbOutboxTransformer> transformers)
     {
         if (transformers.Count != 0)
         {
-            var transformed = from transformer in transformers
-                              from message in messages
-                              let newPayload = transformer.Transform(message.Channel,
-                                                  message.MessageType,
-                                                  message.EventType,
-                                                  message.Payload)
-                              let newMessage = message with { Payload = newPayload }
-                              select newMessage;
-            messages = transformed.ToImmutableList();
+            messages = messages.Select(message =>
+            {
+                byte[] payload = message.Payload;
+                foreach (IEvDbOutboxTransformer transformer in transformers)
+                {
+                    payload = transformer.Transform(message.Channel,
+                                                    message.MessageType,
+                                                    message.EventType,
+                                                    payload);
+                }
+                return message with { Payload = payload };
+            }).ToImmutableList();
         }
 
         IEnumerable<IGrouping<EvDbShardName, EvDbMessageRecord>> result =
