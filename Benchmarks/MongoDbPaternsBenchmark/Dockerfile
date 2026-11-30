@@ -11,6 +11,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["Directory.Build.props", "Directory.Packages.props", "./"]
+COPY ["Benchmarks/Directory.Build.props", "Benchmarks/"]
 COPY ["Benchmarks/MongoDbPaternsBenchmark/MongoDbPaternsBenchmark.csproj", "Benchmarks/MongoDbPaternsBenchmark/"]
 RUN dotnet restore "./Benchmarks/MongoDbPaternsBenchmark/MongoDbPaternsBenchmark.csproj"
 COPY . .
