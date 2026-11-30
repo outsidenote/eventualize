@@ -86,6 +86,14 @@ The packages target `net10.0` only, and .NET 11 applications consume them as the
   - `Microsoft.Extensions.Caching.Memory`, from the web API test hosts
   - `System.Data.SqlClient`, which was unused
 - **Dead internal source-generator helpers** `ToSyntaxNode` and `ToType(Compilation)`. They triggered analyzer warning RS1039.
+- **Test, demo and benchmark projects are no longer published to NuGet.** Every release used to publish these packages:
+  - `MongoDbPaternsBenchmark`
+  - `EvDb.DemoWebApi`
+  - `EvDb.StressTestsConsole`
+  - `EvDb.StressTestsWebApi`
+  - `EvDb.StructuresValidation.Abstractions`, `.Repositories`, `.Services` and `.WebApi`
+
+  `Tests/Directory.Build.props` and `Benchmarks/Directory.Build.props` set `IsPackable` to `false` for every project in those folders, including future ones. Their published versions up to 4.0.26 are still listed on nuget.org.
 
 ### Added
 
@@ -133,8 +141,14 @@ All the bugs below were already on `main`. The first three surfaced while runnin
 - **Version and NuGet workflow (`dotnet-version-deployment.yml`) fixed and hardened.** Its first run after the .NET 10 merge failed at checkout: the `CI_PAT` secret it used had expired.
   - Checkout and the version push use the built-in `GITHUB_TOKEN` (`contents: write`). No personal token is needed.
   - A major increment now resets minor and patch (`4.0.26` → `5.0.0`), and a minor increment resets patch (`4.0.26` → `4.1.0`), as with the move to 4.0. Before, a major increment gave `5.0.26`.
-  - Manual runs (`workflow_dispatch`) take an `increment` input (`patch`, `minor` or `major`) and a `dry_run` input. A dry run builds the packages and checks the NuGet key, but publishes, commits and tags nothing.
-  - On a push to `main`, the commit message still decides: `[MAJOR] …` or `[MINOR] …` at the start, otherwise patch. With squash merges that is the PR title.
+  - **A major (or minor) increment is now requested on purpose, for one release only.** `<VersionIncrement>` in `Directory.Build.props`, next to `<Version>`, says what the next release increments: `patch` (the default), `minor` or `major`. Set it in the PR that needs it.
+    - After incrementing, the workflow resets it to `patch` in the same `[skip ci] Increment Version` commit, so a major increment is never left over for the next release.
+    - This release sets it to `major`, which makes it 5.0.0.
+    - A commit message starting with `[MINOR]` (with squash merges, the PR title) still turns a patch into a minor increment for that release.
+    - The `[MAJOR]` commit prefix is no longer honoured, so a copied PR title cannot cause a major release. The run logs a warning instead.
+  - Manual runs (`workflow_dispatch`) take an `increment` input and a `dry_run` input.
+    - `increment` defaults to `setting`, which uses `<VersionIncrement>`. `patch`, `minor` or `major` override it for that run and leave the setting unchanged.
+    - A dry run builds the packages and checks the NuGet key, but publishes, commits and tags nothing.
   - The version is committed and tagged only after the packages are pushed. A failed run leaves `main` unchanged, and re-running it publishes the same version. Before, the version was committed first, so a failed publish still consumed a version number.
   - A new step checks `NUGET_API_KEY` with NuGet.org before publishing, and fails with a clear message when the key is rejected. NuGet.org keys expire after at most 365 days.
   - The commit message reaches the script through an environment variable, not `${{ }}` interpolation, so it cannot inject shell commands.

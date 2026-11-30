@@ -7,9 +7,12 @@ name: Deploy Nuget and Version Increment
 # reusable workflow: https://docs.github.com/en/actions/learn-github-actions/reusing-workflows#access-to-reusable-workflows
 #
 # Which part of <Version> in Directory.Build.props is incremented:
-#   push to main:      the commit message decides. "[MAJOR] ..." -> major, "[MINOR] ..." -> minor, anything else -> patch.
-#                      With squash merges the commit message is the PR title, so start the PR title with the prefix.
-#   workflow_dispatch: the "increment" input decides (a [MAJOR]/[MINOR] commit message is not consulted).
+#   <VersionIncrement> in Directory.Build.props decides: patch (the default), minor or major.
+#     Set it to major or minor on purpose, in the PR that needs it. After incrementing, this workflow resets it
+#     to patch in the same version commit, so a major or minor increment is never left over for the next release.
+#   On a push, a commit message starting with "[MINOR]" (with squash merges: the PR title) turns a patch into a
+#   minor increment for that release only. "[MAJOR]" is no longer honoured: a major increment must be set on purpose.
+#   A manual run (workflow_dispatch) can override the setting with the "increment" input; the setting is then left as is.
 # A major increment resets minor and patch (4.0.26 -> 5.0.0); a minor increment resets patch (4.0.26 -> 4.1.0).
 #
 # Order matters: the version is committed and tagged only after the packages are pushed.
@@ -23,10 +26,10 @@ on:
   workflow_dispatch:
     inputs:
       increment:
-        description: Version part to increment
+        description: Version part to increment ("setting" uses <VersionIncrement> from Directory.Build.props)
         type: choice
-        options: [patch, minor, major]
-        default: patch
+        options: [setting, patch, minor, major]
+        default: setting
       dry_run:
         description: Dry run - build and check the NuGet API key, but publish, commit and tag nothing
         type: boolean
@@ -58,12 +61,29 @@ jobs:
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           REQUESTED_INCREMENT: ${{ inputs.increment }}
         run: |
-          part="${REQUESTED_INCREMENT:-patch}"
-          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+          # The increment requested in the repository: one release only, reset below.
+          setting=$(sed -n 's#.*<VersionIncrement>\([a-z]*\)</VersionIncrement>.*#\1#p' Directory.Build.props | head -n 1)
+          setting="${setting:-patch}"
+          case "$setting" in
+            patch|minor|major) ;;
+            *) echo "::error file=Directory.Build.props::<VersionIncrement> must be patch, minor or major, not '$setting'"
+               exit 1 ;;
+          esac
+
+          part="$setting"
+          source="<VersionIncrement> setting"
+          if [[ -n "$REQUESTED_INCREMENT" && "$REQUESTED_INCREMENT" != "setting" ]]; then
+            part="$REQUESTED_INCREMENT"
+            source="workflow input"
+          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             case "$COMMIT_MESSAGE" in
-              "[MAJOR]"*) part=major ;;
-              "[MINOR]"*) part=minor ;;
-              *)          part=patch ;;
+              "[MINOR]"*)
+                if [[ "$part" == "patch" ]]; then
+                  part=minor
+                  source="[MINOR] commit message"
+                fi ;;
+              "[MAJOR]"*)
+                echo "::warning::The [MAJOR] commit prefix is ignored. For a major release, set <VersionIncrement>major</VersionIncrement> in Directory.Build.props." ;;
             esac
           fi
 
@@ -84,9 +104,18 @@ jobs:
           sed -i "s#<Version>$current</Version>#<Version>$version</Version>#" Directory.Build.props
           grep -q "<Version>$version</Version>" Directory.Build.props
 
+          # One release only: once the setting has been used, it goes back to patch in the same version commit.
+          if [[ "$source" == "<VersionIncrement> setting" && "$setting" != "patch" ]]; then
+            sed -i "s#<VersionIncrement>$setting</VersionIncrement>#<VersionIncrement>patch</VersionIncrement>#" Directory.Build.props
+            grep -q "<VersionIncrement>patch</VersionIncrement>" Directory.Build.props
+            reset_note="<VersionIncrement> reset from $setting to patch"
+          fi
+          git diff -- Directory.Build.props
+
           echo "previous=$current" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "### Version $current -> $version ($part)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Version $current -> $version ($part, from $source)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "${reset_note:-}" ]]; then echo "$reset_note" >> "$GITHUB_STEP_SUMMARY"; fi
         shell: bash
 
       - name: Setup .NET 10
