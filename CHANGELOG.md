@@ -3,7 +3,9 @@
 All notable changes to EvDb are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [5.0.0] - Unreleased
+
+Released as a new major version: see Breaking.
 
 ### Breaking
 
@@ -102,7 +104,7 @@ The packages target `net10.0` only, and .NET 11 applications consume them as the
 
 ### Fixed
 
-All three bugs below were already on `main`. They surfaced while running every suite repeatedly in full parallel runs.
+All the bugs below were already on `main`. The first three surfaced while running every suite repeatedly in full parallel runs.
 
 - **SqlServer and Postgres saves are atomic.** `StoreAsync` opened its connection *before* creating its `TransactionScope`. A connection enlists only in the transaction that is ambient when it opens, so without a caller transaction the scope covered nothing: events and outbox messages committed separately. If the outbox write failed, the events stayed committed and their messages were lost.
   - The connection now opens inside the scope.
@@ -120,10 +122,23 @@ All three bugs below were already on `main`. They surfaced while running every s
 - **SqlServer no longer runs a save's commands concurrently on one connection.** The events insert and the outbox inserts for each shard ran at the same time on one `SqlConnection`. That relies on MARS, which is not thread-safe, and it intermittently failed with "The connection is broken and recovery is not possible".
   - Commands now run one after another, as they already did for Postgres. The server ran them one at a time anyway.
   - `MultipleActiveResultSets=True` is no longer required in SqlServer connection strings.
+- **Outbox transformers are chained, and each message is stored once.** With two or more `IEvDbOutboxTransformer`s registered, every outbox message was stored once *per transformer*, and each copy was transformed by only one of them. SqlServer, Postgres and MongoDB were affected (`GroupByShards`).
+  - Now the transformers run as a pipeline, in registration order: each one receives the payload the previous one returned.
+  - With a single transformer, or none, nothing changes.
+  - The Testing store adapter still ignores transformers, as before.
 
 ### Infrastructure
 
 - **CI (`dotnet-tests.yml`, `dotnet-version-deployment.yml`) uses .NET SDK `10.0.x`.**
+- **Version and NuGet workflow (`dotnet-version-deployment.yml`) fixed and hardened.** Its first run after the .NET 10 merge failed at checkout: the `CI_PAT` secret it used had expired.
+  - Checkout and the version push use the built-in `GITHUB_TOKEN` (`contents: write`). No personal token is needed.
+  - A major increment now resets minor and patch (`4.0.26` → `5.0.0`), and a minor increment resets patch (`4.0.26` → `4.1.0`), as with the move to 4.0. Before, a major increment gave `5.0.26`.
+  - Manual runs (`workflow_dispatch`) take an `increment` input (`patch`, `minor` or `major`) and a `dry_run` input. A dry run builds the packages and checks the NuGet key, but publishes, commits and tags nothing.
+  - On a push to `main`, the commit message still decides: `[MAJOR] …` or `[MINOR] …` at the start, otherwise patch. With squash merges that is the PR title.
+  - The version is committed and tagged only after the packages are pushed. A failed run leaves `main` unchanged, and re-running it publishes the same version. Before, the version was committed first, so a failed publish still consumed a version number.
+  - A new step checks `NUGET_API_KEY` with NuGet.org before publishing, and fails with a clear message when the key is rejected. NuGet.org keys expire after at most 365 days.
+  - The commit message reaches the script through an environment variable, not `${{ }}` interpolation, so it cannot inject shell commands.
+  - Runs are serialised, so two quick merges cannot compute the same version.
 - **LocalStack is pinned to `localstack/localstack:3.8`** in CI and in the `docker/localstack` and `docker/kafka-connect-loaclstack` compose files. `latest` now needs a `LOCALSTACK_AUTH_TOKEN`: without one it exits with code 55 ("License activation failed"). In CI the service container then fails to start, and the job fails before running any test. 3.8 is the community image the sink tests were verified against.
 - **Integration tests no longer exhaust Linux inotify instances.** Tests build hosts and configurations and never dispose them. Every JSON file loaded with reload-on-change keeps a `FileSystemWatcher`, which on Linux holds an inotify instance. GitHub runners allow 128 per user, and the Postgres suite failed with "The configured user limit (128) on the number of inotify instances has been reached". macOS doesn't use inotify, so this never showed locally.
   - `StoreAdapterHelper.GetConnectionString` reads `appsettings.json` without reload-on-change.
@@ -150,7 +165,7 @@ All three bugs below were already on `main`. They surfaced while running every s
 
 | Suite | net8.0 (before) | net10.0 (after) |
 | --- | --- | --- |
-| Unit tests | 38 passed, 4 skipped | 43 passed, 4 skipped (adds 5 equality tests) |
+| Unit tests | 38 passed, 4 skipped | 45 passed, 4 skipped (adds 5 equality tests and 2 outbox transformer tests) |
 | Source generator tests | 5 passed | 5 passed (Debug and Release, snapshots unchanged) |
 | Integration: Postgres / SqlServer / MongoDB | 29 / 29 / 28 passed | 29 / 29 / 28 passed |
 | Integration: `:stress` and `:otel` (all three DBs) | not run | 9 passed |
