@@ -17,6 +17,13 @@
 	<PropertyGroup>
 		<!-- <PackageId>EvDb</PackageId> -->
 		<Version>4.0.26</Version>
+		<!--
+			Which part of <Version> the next release increments: patch, minor or major.
+			Set minor or major on purpose, in the PR that needs it. After incrementing, the version
+			workflow (.github/workflows/dotnet-version-deployment.yml) resets this to patch in the same
+			"[skip ci] Increment Version" commit, so a major or minor increment never carries over to later releases.
+		-->
+		<VersionIncrement>major</VersionIncrement>
 		<!--<PackageVersion>3.0.43</PackageVersion>-->
 		<Authors>Roma Bronstein</Authors>
 		<Company>EvDbDB.com</Company>

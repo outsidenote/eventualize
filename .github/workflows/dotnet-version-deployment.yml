@@ -5,91 +5,176 @@ name: Deploy Nuget and Version Increment
 # secrets:           https://docs.github.com/en/actions/learn-github-actions/workflow-syntax-for-github-actions#example-17
 # env:               https://docs.github.com/en/actions/learn-github-actions/environment-variables
 # reusable workflow: https://docs.github.com/en/actions/learn-github-actions/reusing-workflows#access-to-reusable-workflows
+#
+# Which part of <Version> in Directory.Build.props is incremented:
+#   <VersionIncrement> in Directory.Build.props decides: patch (the default), minor or major.
+#     Set it to major or minor on purpose, in the PR that needs it. After incrementing, this workflow resets it
+#     to patch in the same version commit, so a major or minor increment is never left over for the next release.
+#   On a push, a commit message starting with "[MINOR]" (with squash merges: the PR title) turns a patch into a
+#   minor increment for that release only. "[MAJOR]" is no longer honoured: a major increment must be set on purpose.
+#   A manual run (workflow_dispatch) can override the setting with the "increment" input; the setting is then left as is.
+# A major increment resets minor and patch (4.0.26 -> 5.0.0); a minor increment resets patch (4.0.26 -> 4.1.0).
+#
+# Order matters: the version is committed and tagged only after the packages are pushed.
+# A failed run therefore leaves main untouched, and re-running it publishes the same version
+# (packages that did reach NuGet are skipped by --skip-duplicate).
 
 on:
   push:
     branches: ["main"]
 
   workflow_dispatch:
+    inputs:
+      increment:
+        description: Version part to increment ("setting" uses <VersionIncrement> from Directory.Build.props)
+        type: choice
+        options: [setting, patch, minor, major]
+        default: setting
+      dry_run:
+        description: Dry run - build and check the NuGet API key, but publish, commit and tag nothing
+        type: boolean
+        default: false
+
+# Two merges in quick succession must not compute the same next version.
+concurrency:
+  group: version-increment
+  cancel-in-progress: false
 
 jobs:
   version_increment:
-    # if: ${{ github.event.workflow_run.conclusion != 'failure' }}
     name: Increment Version
     runs-on: ubuntu-latest
 
     permissions:
-      # Give the default GITHUB_TOKEN write permission to commit and push the
-      # added or changed files to the repository.
+      # Lets the default GITHUB_TOKEN commit and push the version change and its tag.
       contents: write
 
     steps:
+      # Uses the default GITHUB_TOKEN. The former CI_PAT expired, and a personal token is not needed:
+      # main has no branch protection, and the version commit is "[skip ci]" so it must not trigger workflows anyway.
       - uses: actions/checkout@v4
-        with:
-          token: ${{secrets.CI_PAT}}
 
-      - name: Increment Major Version
-        id: increment_major_version
-        if: ${{ startsWith(github.event.head_commit.message, '[MAJOR]') }}
+      - name: Increment Version
+        id: version
+        env:
+          # Passed through env, never interpolated into the script: a commit message is untrusted text.
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          REQUESTED_INCREMENT: ${{ inputs.increment }}
         run: |
-          perl -pi -e 's#<Version>([0-9]+)\.([0-9]+)\.([0-9]+)(.*)</Version>#"<Version>${\( $1+1 )}.$2.$3$4</Version>"#eg' Directory.Build.props
-          perl -pi -e 's#<PackageVersion>([0-9]+)\.([0-9]+)\.([0-9]+)(.*)</PackageVersion>#"<PackageVersion>${\( $1+1 )}.$2.$3$4</PackageVersion>"#eg' Directory.Build.props
-          awk -vpre="prefix" -F '[<>]' '/Version/{print "version="$3; exit}' Directory.Build.props >> $GITHUB_OUTPUT
+          # The increment requested in the repository: one release only, reset below.
+          setting=$(sed -n 's#.*<VersionIncrement>\([a-z]*\)</VersionIncrement>.*#\1#p' Directory.Build.props | head -n 1)
+          setting="${setting:-patch}"
+          case "$setting" in
+            patch|minor|major) ;;
+            *) echo "::error file=Directory.Build.props::<VersionIncrement> must be patch, minor or major, not '$setting'"
+               exit 1 ;;
+          esac
+
+          part="$setting"
+          source="<VersionIncrement> setting"
+          if [[ -n "$REQUESTED_INCREMENT" && "$REQUESTED_INCREMENT" != "setting" ]]; then
+            part="$REQUESTED_INCREMENT"
+            source="workflow input"
+          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            case "$COMMIT_MESSAGE" in
+              "[MINOR]"*)
+                if [[ "$part" == "patch" ]]; then
+                  part=minor
+                  source="[MINOR] commit message"
+                fi ;;
+              "[MAJOR]"*)
+                echo "::warning::The [MAJOR] commit prefix is ignored. For a major release, set <VersionIncrement>major</VersionIncrement> in Directory.Build.props." ;;
+            esac
+          fi
+
+          current=$(sed -n 's#.*<Version>\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)</Version>.*#\1#p' Directory.Build.props | head -n 1)
+          if [[ -z "$current" ]]; then
+            echo "::error file=Directory.Build.props::No <Version>major.minor.patch</Version> found"
+            exit 1
+          fi
+
+          IFS=. read -r major minor patch <<< "$current"
+          case "$part" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            *)     patch=$((patch + 1)) ;;
+          esac
+          version="$major.$minor.$patch"
+
+          sed -i "s#<Version>$current</Version>#<Version>$version</Version>#" Directory.Build.props
+          grep -q "<Version>$version</Version>" Directory.Build.props
+
+          # One release only: once the setting has been used, it goes back to patch in the same version commit.
+          if [[ "$source" == "<VersionIncrement> setting" && "$setting" != "patch" ]]; then
+            sed -i "s#<VersionIncrement>$setting</VersionIncrement>#<VersionIncrement>patch</VersionIncrement>#" Directory.Build.props
+            grep -q "<VersionIncrement>patch</VersionIncrement>" Directory.Build.props
+            reset_note="<VersionIncrement> reset from $setting to patch"
+          fi
+          git diff -- Directory.Build.props
+
+          echo "previous=$current" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "### Version $current -> $version ($part, from $source)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "${reset_note:-}" ]]; then echo "$reset_note" >> "$GITHUB_STEP_SUMMARY"; fi
         shell: bash
 
-      - name: Increment Minor Version
-        id: increment_monir_version
-        if: ${{ startsWith(github.event.head_commit.message, '[MINOR]') }}
-        run: |
-          perl -pi -e 's#<Version>([0-9]+)\.([0-9]+)\.([0-9]+)(.*)</Version>#"<Version>$1.${\( $2+1 )}.$3$4</Version>"#eg' Directory.Build.props
-          perl -pi -e 's#<PackageVersion>([0-9]+)\.([0-9]+)\.([0-9]+)(.*)</PackageVersion>#"<PackageVersion>$1.${\( $2+1 )}.$3$4</PackageVersion>"#eg' Directory.Build.props
-          awk -vpre="prefix" -F '[<>]' '/Version/{print "version="$3; exit}' Directory.Build.props >> $GITHUB_OUTPUT
-        shell: bash
-
-      - name: Increment Patch Version
-        id: increment_patch_version
-        if: ${{ ! startsWith(github.event.head_commit.message, '[MAJOR]') && ! startsWith(github.event.head_commit.message, '[MINOR]')}}
-        run: |
-          perl -pi -e 's#<Version>([0-9]+)\.([0-9]+)\.([0-9]+)(.*)</Version>#"<Version>$1.$2.${\( $3+1 )}$4</Version>"#eg' Directory.Build.props
-          perl -pi -e 's#<PackageVersion>([0-9]+)\.([0-9]+)\.([0-9]+)(.*)</PackageVersion>#"<PackageVersion>$1.$2.${\( $3+1 )}$4</PackageVersion>"#eg' Directory.Build.props
-          awk -vpre="prefix" -F '[<>]' '/Version/{print "version="$3; exit}' Directory.Build.props >> $GITHUB_OUTPUT
-        shell: bash
-
-      - name: Commit changes
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_user_name: CI/CD
-          commit_user_email: ${{ inputs.author-email }}
-          commit_message: "[skip ci] Increment Version"
-          commit_options: "--no-verify"
-          push_options: "--no-verify"
-          tagging_message: "v${{join(steps.*.outputs.version)}}"  
-  
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x  
-  
-      # - name: Setup .NET 9
-      #   uses: actions/setup-dotnet@v4
-      #   with:
-      #     dotnet-version: 9.0.x  
-  
+          dotnet-version: 10.0.x
+
       - name: .NET Restore dependencies
-        run: dotnet restore /property:Configuration=Release 
+        run: dotnet restore /property:Configuration=Release
         shell: bash
 
-      - name: .NET Build 
-        run: dotnet build  --configuration Release --no-restore
+      - name: .NET Build
+        run: dotnet build --configuration Release --no-restore
+        shell: bash
+
+      # Fails fast, before anything is published, when the key expired or cannot push EvDb packages.
+      # NuGet.org API keys expire after at most 365 days.
+      - name: Check NuGet API key
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          PUBLISHED_VERSION: ${{ steps.version.outputs.previous }}
+        run: |
+          if [[ -z "$NUGET_API_KEY" ]]; then
+            echo "::error::The NUGET_API_KEY secret is not set"
+            exit 1
+          fi
+          # Asks NuGet for a short-lived verification key; this succeeds only with a valid key that can push EvDb.Core.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Length: 0' \
+                     -H "X-NuGet-ApiKey: $NUGET_API_KEY" \
+                     "https://www.nuget.org/api/v2/package/create-verification-key/EvDb.Core/$PUBLISHED_VERSION")
+          if [[ "$status" != "200" ]]; then
+            echo "::error::NuGet rejected NUGET_API_KEY (HTTP $status). Create a new key on nuget.org with push rights to the EvDb.* packages and update the repository secret."
+            exit 1
+          fi
+          echo "NuGet API key accepted"
         shell: bash
 
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v3     
+        uses: codecov/codecov-action@v3
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         # https://app.codecov.io/gh/bnayae/Bnaya.Extensions.Common/new
 
       - name: Push generated package
-        run: dotnet nuget push ./**/*.nupkg -k ${{secrets.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json --skip-duplicate 
+        if: ${{ !inputs.dry_run }}
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        # Quoted so that dotnet, not bash, expands the recursive wildcard.
+        run: dotnet nuget push "./**/*.nupkg" -k "$NUGET_API_KEY" -s https://api.nuget.org/v3/index.json --skip-duplicate
+        shell: bash
 
-        
+      - name: Commit changes
+        if: ${{ !inputs.dry_run }}
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_user_name: CI/CD
+          commit_message: "[skip ci] Increment Version"
+          # The build ran before this step; commit only the version change.
+          file_pattern: Directory.Build.props
+          commit_options: "--no-verify"
+          push_options: "--no-verify"
+          tagging_message: "v${{ steps.version.outputs.version }}"
