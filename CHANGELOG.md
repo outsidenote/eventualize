@@ -93,7 +93,10 @@ The packages target `net10.0` only, and .NET 11 applications consume them as the
   - `EvDb.StressTestsWebApi`
   - `EvDb.StructuresValidation.Abstractions`, `.Repositories`, `.Services` and `.WebApi`
 
-  `Tests/Directory.Build.props` and `Benchmarks/Directory.Build.props` set `IsPackable` to `false` for every project in those folders, including future ones. Their published versions up to 4.0.26 are still listed on nuget.org.
+  `Tests/Directory.Build.props` and `Benchmarks/Directory.Build.props` set `IsPackable` to `false` for every project in those folders, including future ones. Their versions up to 4.0.26 (495 in all) are still listed on nuget.org. [`scripts/unlist-non-library-packages.sh`](scripts/unlist-non-library-packages.sh) unlists them.
+  - Without arguments it is a dry run that only lists what it would unlist.
+  - With `--apply` it unlists, using a key with the "Unlist package" scope from the `NUGET_API_KEY` environment variable.
+  - It skips versions that are already unlisted and waits out rate limits, so it can be re-run.
 
 ### Added
 
