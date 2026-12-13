@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 
 [Trait("Kind", "Integration:sink")]
 [Trait("DB", "SqlServer:sink")]
+[Trait("Sink", "Kafka")]
 public class KafkaSinkSqlServerTests : KafkaSinkBaseTests
 {
     public KafkaSinkSqlServerTests(ITestOutputHelper output) :

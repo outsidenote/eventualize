@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 
 [Trait("Kind", "Integration:sink")]
 [Trait("DB", "SqlServer:sink")]
+[Trait("Sink", "AWS")]
 public class AwsSinkSqlServerTests : AwsSinkBaseTests
 {
     public AwsSinkSqlServerTests(ITestOutputHelper output) :
