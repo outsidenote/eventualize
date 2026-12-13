@@ -3,6 +3,16 @@
 All notable changes to EvDb are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [5.1.0] - Unreleased
+
+### Fixed
+
+- **Generated code no longer references `TimeProvider.System`.** Generated stream factories, view factories and views pass the
+  caller's `TimeProvider?` through unchanged, and `EvDb.Core` substitutes `TimeProvider.System` for `null` inside its own assembly.
+  - Consumers that ban `TimeProvider.System` (for example with `Microsoft.CodeAnalysis.BannedApiAnalyzers`, RS0030) can now compile
+    generated code without suppressions.
+  - The `EvDbView` constructors now accept `TimeProvider?`. Behaviour is unchanged for callers that pass nothing.
+
 ## [5.0.1] - Unreleased
 
 ### Fixed

@@ -26,7 +26,7 @@ public abstract class EvDbViewBase:
     protected EvDbViewBase(
         EvDbStreamAddress address,
         IEvDbStorageSnapshotAdapter storageAdapter,
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         JsonSerializerOptions? options):
             base(new EvDbViewAddress(address, ViewName), 
@@ -41,7 +41,7 @@ public abstract class EvDbViewBase:
     protected EvDbViewBase(
         EvDbStreamAddress address,
         IEvDbStorageSnapshotAdapter storageAdapter, 
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         EvDbStoredSnapshotResult snapshot, 
         JsonSerializerOptions? options):
@@ -58,7 +58,7 @@ public abstract class EvDbViewBase:
     protected EvDbViewBase(
         EvDbStreamAddress address,
         IEvDbTypedStorageSnapshotAdapter typedStorageAdapter,
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         JsonSerializerOptions? options):
             base(new EvDbViewAddress(address, ViewName), 
@@ -73,7 +73,7 @@ public abstract class EvDbViewBase:
     protected EvDbViewBase(
         EvDbStreamAddress address,
         IEvDbTypedStorageSnapshotAdapter typedStorageAdapter,
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         EvDbStoredSnapshotResult<int> snapshot, 
         JsonSerializerOptions? options):
