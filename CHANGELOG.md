@@ -3,6 +3,36 @@
 All notable changes to EvDb are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [5.1.0] - Unreleased
+
+### Added
+
+- **Event headers.** Events carry application-defined string headers, `IEvDbEventMeta.Headers` (`EvDbEventHeaders`), stamped
+  when the event is appended by an optional `IEvDbEventHeadersProvider` registered in the service collection.
+  Use it for metadata that belongs to every event, such as a tenant, feature flags or a correlation id.
+  - Generated stream factories take an optional `IEvDbEventHeadersProvider? headersProvider = null`, so DI injects it when
+    registered. Without a provider, headers are empty.
+  - `EvDbEventHeaders` is an immutable, ordinal, sorted map of strings; `ToJson()` writes a JSON object of strings with keys in
+    ordinal order (`null` when empty) and `FromJson` reads it back.
+  - Stored by every adapter: a `headers` column (Postgres `JSON NULL`, SQL Server `NVARCHAR(MAX) NULL`), a `headers`
+    sub-document in MongoDB, and in memory in the Testing adapter. Outbox messages do not carry headers.
+  - **Upgrading an existing relational store:** new environments get the column from the admin scripts. For an existing one:
+    - Postgres: `ALTER TABLE <prefix>events ADD COLUMN headers JSON NULL;`
+    - SQL Server: `ALTER TABLE <prefix>events ADD headers NVARCHAR(MAX) NULL;`, then drop and re-create
+      `<prefix>InsertEventsBatch_Events` and `<prefix>EventsTableType` from the 5.1.0 admin script (the table type gains a
+      trailing `headers NVARCHAR(MAX) NULL` column).
+
+### Fixed
+
+- **SQL Server reads `StoredAt`.** Events read back from SQL Server had a null `StoredAt`; the query now selects it, as Postgres
+  and MongoDB already did.
+
+- **Generated code no longer references `TimeProvider.System`.** Generated stream factories, view factories and views pass the
+  caller's `TimeProvider?` through unchanged, and `EvDb.Core` substitutes `TimeProvider.System` for `null` inside its own assembly.
+  - Consumers that ban `TimeProvider.System` (for example with `Microsoft.CodeAnalysis.BannedApiAnalyzers`, RS0030) can now compile
+    generated code without suppressions.
+  - The `EvDbView` constructors now accept `TimeProvider?`. Behaviour is unchanged for callers that pass nothing.
+
 ## [5.0.1] - Unreleased
 
 ### Fixed

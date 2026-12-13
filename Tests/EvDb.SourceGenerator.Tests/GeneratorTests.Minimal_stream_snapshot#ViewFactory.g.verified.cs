@@ -53,14 +53,14 @@ internal partial class ViewFactory: IEvDbViewFactory
             return new View(
                                 address, 
                                 _typedStorageAdapter, 
-                                timeProvider ?? TimeProvider.System, 
+                                timeProvider, 
                                 _logger, 
                                 options);
         }
         return new View(
                                 address, 
                                 _storageAdapter!, 
-                                timeProvider ?? TimeProvider.System, 
+                                timeProvider, 
                                 _logger, 
                                 options);
                         }
@@ -80,7 +80,7 @@ internal partial class ViewFactory: IEvDbViewFactory
                 return new View(
                             viewAddress,
                             _typedStorageAdapter, 
-                            timeProvider ?? TimeProvider.System, 
+                            timeProvider, 
                             _logger, 
                             options);
             }
@@ -90,7 +90,7 @@ internal partial class ViewFactory: IEvDbViewFactory
             return new View(
                             viewAddress,
                             _typedStorageAdapter, 
-                            timeProvider ?? TimeProvider.System, 
+                            timeProvider, 
                             _logger, 
                             typedSnapshot,
                             options);
@@ -99,7 +99,7 @@ internal partial class ViewFactory: IEvDbViewFactory
         return new View(
                             viewAddress,
                             _storageAdapter, 
-                            timeProvider ?? TimeProvider.System, 
+                            timeProvider, 
                             _logger, 
                             snapshot,
                             options);

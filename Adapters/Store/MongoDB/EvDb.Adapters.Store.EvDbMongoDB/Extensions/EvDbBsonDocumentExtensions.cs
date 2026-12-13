@@ -70,9 +70,15 @@ public static class EvDbBsonDocumentExtensions
                                 .ToJson();
         byte[] payload = Encoding.UTF8.GetBytes(payloadJson);
 
+        EvDbEventHeaders headers = doc.TryGetValue(Event.Headers, out BsonValue headersBson) &&
+                                   headersBson is BsonDocument headersDoc
+                                        ? EvDbEventHeaders.FromJson(headersDoc.ToJson())
+                                        : EvDbEventHeaders.Empty;
+
         return new EvDbEvent(eventType, capturedAt, capturedBy, cursor, payload)
         {
             StoredAt = storedAt,
+            Headers = headers,
         };
     }
 
@@ -264,6 +270,11 @@ public static class EvDbBsonDocumentExtensions
             ? BsonDocument.Parse(Encoding.UTF8.GetString(otelContext))
             : BsonNull.Value;
 
+        string? headersJson = rec.Headers.ToJson();
+        BsonValue bsonHeaders = headersJson is null
+            ? BsonNull.Value
+            : BsonDocument.Parse(headersJson);
+
         return new BsonDocument
         {
             [Event.StreamType] = rec.StreamCursor.StreamType,
@@ -271,6 +282,7 @@ public static class EvDbBsonDocumentExtensions
             [Event.Offset] = rec.StreamCursor.Offset,
             [Event.EventType] = rec.EventType.Value,
             [Event.TelemetryContext] = bsonTelemetryContext,
+            [Event.Headers] = bsonHeaders,
             [Event.Payload] = payload,
             [Event.CapturedBy] = rec.CapturedBy,
             [Event.CapturedAt] = new BsonDateTime(rec.CapturedAt.UtcDateTime)

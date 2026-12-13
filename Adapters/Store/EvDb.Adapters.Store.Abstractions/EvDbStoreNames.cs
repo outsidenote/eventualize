@@ -20,6 +20,7 @@ public static class EvDbStoreNames
             public static readonly string CapturedBy = toSnakeCase(Projection.Event.CapturedBy);
             public static readonly string TelemetryContext = toSnakeCase(Projection.Event.TelemetryContext);
             public static readonly string StoredAt = toSnakeCase(Projection.Event.StoredAt);
+            public static readonly string Headers = toSnakeCase(Projection.Event.Headers);
         }
 
         #endregion //  Event
@@ -80,6 +81,7 @@ public static class EvDbStoreNames
             public static readonly string CapturedAt = toParamName(Projection.Event.CapturedAt);
             public static readonly string CapturedBy = toParamName(Projection.Event.CapturedBy);
             public static readonly string TelemetryContext = toParamName(Projection.Event.TelemetryContext);
+            public static readonly string Headers = toParamName(Projection.Event.Headers);
             public static readonly string BatchSize = toParamName(nameof(EvDbGetEventsParameters.BatchSize));
             public static readonly string SinceOffset = toParamName(nameof(EvDbGetEventsParameters.SinceOffset));
         }
@@ -143,6 +145,7 @@ public static class EvDbStoreNames
             public static readonly string CapturedBy = nameof(EvDbEventRecord.CapturedBy);
             public static readonly string TelemetryContext = nameof(EvDbEventRecord.TelemetryContext);
             public static readonly string StoredAt = nameof(EvDbEventRecord.StoredAt);
+            public static readonly string Headers = nameof(EvDbEventRecord.Headers);
         }
 
         #endregion //  Event

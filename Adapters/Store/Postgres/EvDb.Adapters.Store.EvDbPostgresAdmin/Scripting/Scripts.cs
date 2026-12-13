@@ -65,6 +65,7 @@ internal static class Scripts
                 {Fields.Event.CapturedBy} VARCHAR({DEFAULT_TEXT_LIMIT}) NOT NULL,
                 {Fields.Event.CapturedAt} TIMESTAMPTZ NOT NULL,
                 {Fields.Event.StoredAt} TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL,
+                {Fields.Event.Headers} JSON NULL,
                 {Fields.Event.Payload} JSON NOT NULL,
     
                 PRIMARY KEY (

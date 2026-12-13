@@ -74,7 +74,8 @@ internal static class Scripts
                 {{Fields.Event.CapturedBy}} NVARCHAR({{DEFAULT_TEXT_LIMIT}}) NOT NULL,
                 {{Fields.Event.CapturedAt}} datetimeoffset NOT NULL,
                 {{Fields.Event.TelemetryContext}} VARBINARY(2000) NULL,
-                {{Fields.Event.Payload}} VARBINARY(4000) NOT NULL
+                {{Fields.Event.Payload}} VARBINARY(4000) NOT NULL,
+                {{Fields.Event.Headers}} NVARCHAR(MAX) NULL
             );
         """;
 
@@ -99,7 +100,8 @@ internal static class Scripts
                         {Fields.Event.CapturedBy},
                         {Fields.Event.CapturedAt},
                         {Fields.Event.TelemetryContext},
-                        {Fields.Event.Payload}
+                        {Fields.Event.Payload},
+                        {Fields.Event.Headers}
                     )
                     SELECT  {Fields.Event.Id},
                             {Fields.Event.StreamType},
@@ -109,7 +111,8 @@ internal static class Scripts
                             {Fields.Event.CapturedBy},
                             {Fields.Event.CapturedAt},
                             {Fields.Event.TelemetryContext},
-                            {Fields.Event.Payload}
+                            {Fields.Event.Payload},
+                            {Fields.Event.Headers}
                         FROM @Records
                 END;
 
@@ -133,6 +136,7 @@ internal static class Scripts
                 {Fields.Event.StoredAt} datetimeoffset DEFAULT SYSDATETIMEOFFSET() NOT NULL,
                 {Fields.Event.TelemetryContext} VARBINARY(2000) NULL,
                 {Fields.Event.Payload} VARBINARY(4000) NOT NULL,
+                {Fields.Event.Headers} NVARCHAR(MAX) NULL,
     
                 CONSTRAINT PK_{tblInitialWithoutSchema}event PRIMARY KEY (
                         {Fields.Event.StreamType}, 

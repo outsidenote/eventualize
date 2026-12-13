@@ -28,6 +28,12 @@ public partial record struct EvDbEvent(EvDbEventTypeName EventType,
     /// </summary>
     public DateTimeOffset? StoredAt { get; init; }
 
+    /// <summary>
+    /// Application headers stamped when the event was appended; empty when none.
+    /// </summary>
+    [DefaultEquality]
+    public EvDbEventHeaders Headers { get; init; }
+
     T IEvDbEventConverter.GetData<T>(JsonSerializerOptions? options)
     {
         var json = JsonSerializer.Deserialize<T>(Payload, options) ?? throw new InvalidCastException(typeof(T).Name);

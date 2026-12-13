@@ -14,7 +14,7 @@ public abstract class EvDbView<TState> : EvDbView, IEvDbViewStore<TState>
         EvDbViewAddress address,
         EvDbStoredSnapshotResult snapshot,
         IEvDbStorageSnapshotAdapter storageAdapter,
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         JsonSerializerOptions? options) :
         base(address, storageAdapter, timeProvider, logger, options, snapshot.StoredAt, snapshot.Offset)
@@ -31,7 +31,7 @@ public abstract class EvDbView<TState> : EvDbView, IEvDbViewStore<TState>
         EvDbViewAddress address,
         EvDbStoredSnapshotResult<TState> snapshot,
         IEvDbTypedStorageSnapshotAdapter typedStorageAdapter,
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         JsonSerializerOptions? options) :
         base(address, null, timeProvider, logger, options, snapshot.StoredAt, snapshot.Offset)
@@ -126,14 +126,14 @@ public abstract class EvDbView : IEvDbViewStore
     protected EvDbView(
         EvDbViewAddress address,
         IEvDbStorageSnapshotAdapter? storageAdapter,
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         JsonSerializerOptions? options,
         DateTimeOffset? storedAt,
         long storedOffset = 0)
     {
         _storageAdapter = storageAdapter;
-        TimeProvider = timeProvider;
+        TimeProvider = timeProvider ?? TimeProvider.System;
         _logger = logger;
         _options = options;
         StoredAt = storedAt ?? DateTimeOffset.MinValue;

@@ -52,6 +52,11 @@ public struct EvDbEventRecord
     /// </summary>
     public DateTimeOffset? StoredAt { get; init; }
 
+    /// <summary>
+    /// Application headers stamped when the event was appended; empty when none.
+    /// </summary>
+    public EvDbEventHeaders Headers { get; init; }
+
     #region Casting Overloads
 
     public static implicit operator EvDbEvent(EvDbEventRecord entity)
@@ -69,6 +74,7 @@ public struct EvDbEventRecord
         {
             TelemetryContext = entity.TelemetryContext,
             StoredAt = entity.StoredAt,
+            Headers = entity.Headers,
         };
     }
 
@@ -84,7 +90,8 @@ public struct EvDbEventRecord
             Payload = e.Payload,
             CapturedBy = e.CapturedBy,
             CapturedAt = e.CapturedAt,
-            TelemetryContext = e.TelemetryContext
+            TelemetryContext = e.TelemetryContext,
+            Headers = e.Headers,
         };
     }
 

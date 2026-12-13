@@ -51,7 +51,10 @@ public abstract class EvDbStream :
         StoredOffset = lastStoredOffset;
         Options = streamConfiguration.Options;
         TimeProvider = streamConfiguration.TimeProvider ?? TimeProvider.System;
+        _headersProvider = streamConfiguration.HeadersProvider;
     }
+
+    private readonly IEvDbEventHeadersProvider? _headersProvider;
 
     #endregion // Ctor
 
@@ -75,7 +78,11 @@ public abstract class EvDbStream :
         using var @lock = await _sync.AcquireAsync();
         var pending = _pendingEvents;
         EvDbStreamCursor cursor = GetNextCursor(pending);
-        EvDbEvent e = new EvDbEvent(payload.PayloadType, TimeProvider.GetUtcNow(), capturedBy, cursor, json);
+        EvDbEventHeaders headers = _headersProvider?.GetHeaders(StreamAddress) ?? EvDbEventHeaders.Empty;
+        EvDbEvent e = new EvDbEvent(payload.PayloadType, TimeProvider.GetUtcNow(), capturedBy, cursor, json)
+        {
+            Headers = headers
+        };
         _pendingEvents = pending.Add(e);
 
         #endregion // _pendingEvents

@@ -21,8 +21,18 @@ public abstract class EvDbStreamFactoryBase<T> : IEvDbStreamFactory<T>
         ILogger logger,
         IEvDbStorageStreamAdapter storageAdapter,
         TimeProvider? timeProvider = null)
+        : this(logger, storageAdapter, timeProvider, null)
+    {
+    }
+
+    protected EvDbStreamFactoryBase(
+        ILogger logger,
+        IEvDbStorageStreamAdapter storageAdapter,
+        TimeProvider? timeProvider,
+        IEvDbEventHeadersProvider? headersProvider)
     {
         TimeProvider = timeProvider ?? TimeProvider.System;
+        HeadersProvider = headersProvider;
         _logger = logger;
         _storageAdapter = storageAdapter;
     }
@@ -38,6 +48,11 @@ public abstract class EvDbStreamFactoryBase<T> : IEvDbStreamFactory<T>
     public TimeProvider TimeProvider { get; }
 
     #endregion // TimeProvider
+
+    /// <summary>
+    /// Supplies the headers stamped on appended events; <c>null</c> for none.
+    /// </summary>
+    public IEvDbEventHeadersProvider? HeadersProvider { get; }
 
     #region Create
 

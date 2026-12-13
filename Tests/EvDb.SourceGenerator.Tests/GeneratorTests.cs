@@ -32,6 +32,21 @@ public class GeneratorTests
     }
 
     [Fact]
+    public void Generated_code_never_references_TimeProvider_System()
+    {
+        // Consumers that ban TimeProvider.System (BannedApiAnalyzers RS0030) must be able to compile
+        // generated code: generated code passes the caller's TimeProvider? through, and EvDb.Core
+        // substitutes TimeProvider.System for null inside its own assembly.
+        GeneratorRun run = GeneratorHarness.Run(Sources.MinimalStream);
+
+        Assert.Empty(run.CompilationErrors);
+        var offenders = run.Result.GeneratedTrees
+            .Where(t => t.GetText().ToString().Contains("TimeProvider.System", StringComparison.Ordinal))
+            .Select(t => Path.GetFileName(t.FilePath));
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
     public void Non_partial_event_payload_is_skipped_without_error()
     {
         // By design the generators silently skip non-partial types; the user-facing error is

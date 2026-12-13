@@ -149,7 +149,8 @@ public partial class EvDbGenerator : BaseGenerator
                                 [FromKeyedServices("{{streamType}}")]IEvDbStorageStreamAdapter storageAdapter,                    
                     {{string.Join("", viewFactoriesCtorInjection)}}       
                                 ILogger<{{streamName}}> logger,
-                                TimeProvider? timeProvider = null) : base(logger, storageAdapter, timeProvider ?? TimeProvider.System)
+                                TimeProvider? timeProvider = null,
+                                IEvDbEventHeadersProvider? headersProvider = null) : base(logger, storageAdapter, timeProvider, headersProvider)
                         {
                             ViewFactories = new IEvDbViewFactory[] 
                             {{{string.Join(",", viewFactoriesYield)}}       
@@ -500,14 +501,14 @@ public partial class EvDbGenerator : BaseGenerator
                                 return new {{viewRef.ViewTypeName}}(
                                                     address, 
                                                     _typedStorageAdapter, 
-                                                    timeProvider ?? TimeProvider.System, 
+                                                    timeProvider, 
                                                     _logger, 
                                                     options);
                             }
                             return new {{viewRef.ViewTypeName}}(
                                                     address, 
                                                     _storageAdapter!, 
-                                                    timeProvider ?? TimeProvider.System, 
+                                                    timeProvider, 
                                                     _logger, 
                                                     options);
                                             }
@@ -527,7 +528,7 @@ public partial class EvDbGenerator : BaseGenerator
                                     return new {{viewRef.ViewTypeName}}(
                                                 viewAddress,
                                                 _typedStorageAdapter, 
-                                                timeProvider ?? TimeProvider.System, 
+                                                timeProvider, 
                                                 _logger, 
                                                 options);
                                 }
@@ -537,7 +538,7 @@ public partial class EvDbGenerator : BaseGenerator
                                 return new {{viewRef.ViewTypeName}}(
                                                 viewAddress,
                                                 _typedStorageAdapter, 
-                                                timeProvider ?? TimeProvider.System, 
+                                                timeProvider, 
                                                 _logger, 
                                                 typedSnapshot,
                                                 options);
@@ -546,7 +547,7 @@ public partial class EvDbGenerator : BaseGenerator
                             return new {{viewRef.ViewTypeName}}(
                                                 viewAddress,
                                                 _storageAdapter, 
-                                                timeProvider ?? TimeProvider.System, 
+                                                timeProvider, 
                                                 _logger, 
                                                 snapshot,
                                                 options);

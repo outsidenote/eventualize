@@ -21,7 +21,7 @@ partial class View: EvDbViewBase
     public View(
         EvDbStreamAddress address,
         IEvDbStorageSnapshotAdapter storageAdapter, 
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         JsonSerializerOptions? options):
                 base (
@@ -36,7 +36,7 @@ partial class View: EvDbViewBase
     public View(
         EvDbStreamAddress address,
         IEvDbStorageSnapshotAdapter storageAdapter, 
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         EvDbStoredSnapshotResult snapshot, 
         JsonSerializerOptions? options):
@@ -53,7 +53,7 @@ partial class View: EvDbViewBase
     public View(
         EvDbStreamAddress address,
         IEvDbTypedStorageSnapshotAdapter typedStorageAdapter, 
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         JsonSerializerOptions? options):
                 base (
@@ -68,7 +68,7 @@ partial class View: EvDbViewBase
     public View(
         EvDbStreamAddress address,
         IEvDbTypedStorageSnapshotAdapter typedStorageAdapter, 
-        TimeProvider timeProvider,
+        TimeProvider? timeProvider,
         ILogger logger,
         EvDbStoredSnapshotResult<int> snapshot, 
         JsonSerializerOptions? options):

@@ -156,6 +156,11 @@ public struct EvDbMessageRecord
         /// The value will be null if the Trace is null when persisting the record or before persistent.
         /// </summary>
         public EvDbTelemetryContextName TelemetryContext { get; init; }
+
+        /// <summary>
+        /// Outbox messages do not persist event headers; always empty.
+        /// </summary>
+        public EvDbEventHeaders Headers => EvDbEventHeaders.Empty;
     }
 
     #endregion //  readonly record EvDbMessageMeta struct(...): IEvDbMessageMeta

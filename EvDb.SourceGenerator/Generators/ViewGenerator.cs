@@ -113,7 +113,7 @@ public partial class ViewGenerator : BaseGenerator
                         protected {{viewClassName}}Base(
                             EvDbStreamAddress address,
                             IEvDbStorageSnapshotAdapter storageAdapter,
-                            TimeProvider timeProvider,
+                            TimeProvider? timeProvider,
                             ILogger logger,
                             JsonSerializerOptions? options):
                                 base(new EvDbViewAddress(address, ViewName), 
@@ -128,7 +128,7 @@ public partial class ViewGenerator : BaseGenerator
                         protected {{viewClassName}}Base(
                             EvDbStreamAddress address,
                             IEvDbStorageSnapshotAdapter storageAdapter, 
-                            TimeProvider timeProvider,
+                            TimeProvider? timeProvider,
                             ILogger logger,
                             EvDbStoredSnapshotResult snapshot, 
                             JsonSerializerOptions? options):
@@ -145,7 +145,7 @@ public partial class ViewGenerator : BaseGenerator
                         protected {{viewClassName}}Base(
                             EvDbStreamAddress address,
                             IEvDbTypedStorageSnapshotAdapter typedStorageAdapter,
-                            TimeProvider timeProvider,
+                            TimeProvider? timeProvider,
                             ILogger logger,
                             JsonSerializerOptions? options):
                                 base(new EvDbViewAddress(address, ViewName), 
@@ -160,7 +160,7 @@ public partial class ViewGenerator : BaseGenerator
                         protected {{viewClassName}}Base(
                             EvDbStreamAddress address,
                             IEvDbTypedStorageSnapshotAdapter typedStorageAdapter,
-                            TimeProvider timeProvider,
+                            TimeProvider? timeProvider,
                             ILogger logger,
                             EvDbStoredSnapshotResult<{{stateType}}> snapshot, 
                             JsonSerializerOptions? options):
@@ -216,7 +216,7 @@ public partial class ViewGenerator : BaseGenerator
                         public {{viewOriginName}}(
                             EvDbStreamAddress address,
                             IEvDbStorageSnapshotAdapter storageAdapter, 
-                            TimeProvider timeProvider,
+                            TimeProvider? timeProvider,
                             ILogger logger,
                             JsonSerializerOptions? options):
                                     base (
@@ -231,7 +231,7 @@ public partial class ViewGenerator : BaseGenerator
                         public {{viewOriginName}}(
                             EvDbStreamAddress address,
                             IEvDbStorageSnapshotAdapter storageAdapter, 
-                            TimeProvider timeProvider,
+                            TimeProvider? timeProvider,
                             ILogger logger,
                             EvDbStoredSnapshotResult snapshot, 
                             JsonSerializerOptions? options):
@@ -248,7 +248,7 @@ public partial class ViewGenerator : BaseGenerator
                         public {{viewOriginName}}(
                             EvDbStreamAddress address,
                             IEvDbTypedStorageSnapshotAdapter typedStorageAdapter, 
-                            TimeProvider timeProvider,
+                            TimeProvider? timeProvider,
                             ILogger logger,
                             JsonSerializerOptions? options):
                                     base (
@@ -263,7 +263,7 @@ public partial class ViewGenerator : BaseGenerator
                         public {{viewOriginName}}(
                             EvDbStreamAddress address,
                             IEvDbTypedStorageSnapshotAdapter typedStorageAdapter, 
-                            TimeProvider timeProvider,
+                            TimeProvider? timeProvider,
                             ILogger logger,
                             EvDbStoredSnapshotResult<{{stateType}}> snapshot, 
                             JsonSerializerOptions? options):

@@ -27,6 +27,7 @@ internal static class DapperMappers
             SqlMapper.AddTypeHandler(EvDbMessagePayloadNameDapperMapper.Default);
             SqlMapper.AddTypeHandler(EvDbEventPayloadNameDapperMapper.Default);
             SqlMapper.AddTypeHandler(EvDbTelemetryContextNameDapperMapper.Default);
+            SqlMapper.AddTypeHandler(EvDbEventHeadersDapperMapper.Default);
         }
     }
 

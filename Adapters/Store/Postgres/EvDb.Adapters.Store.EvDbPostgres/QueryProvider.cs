@@ -37,6 +37,7 @@ internal static class QueryProvider
                     {Fields.Event.CapturedAt} as {Projection.Event.CapturedAt},
                     {Fields.Event.StoredAt} as {Projection.Event.StoredAt},
                     {Fields.Event.CapturedBy} as {Projection.Event.CapturedBy},
+                    {Fields.Event.Headers} as {Projection.Event.Headers},
                     {Fields.Event.Payload} as {Projection.Event.Payload}                  
                 FROM {tblInitial}events
                 WHERE {Fields.Event.StreamType} = {Parameters.Event.StreamType}
@@ -88,6 +89,7 @@ internal static class QueryProvider
                     {{Fields.Event.StoredAt}}, 
                     {{Fields.Event.CapturedBy}}, 
                     {{Fields.Event.TelemetryContext}}, 
+                    {{Fields.Event.Headers}}, 
                     {{Fields.Event.Payload}})
                 SELECT 
                     UNNEST({{Parameters.Event.Id}}), 
@@ -99,6 +101,7 @@ internal static class QueryProvider
                     NOW() AT TIME ZONE 'UTC', 
                     UNNEST({{Parameters.Event.CapturedBy}}), 
                     UNNEST({{Parameters.Event.TelemetryContext}}), 
+                    UNNEST({{Parameters.Event.Headers}}), 
                     UNNEST({{Parameters.Event.Payload}})
             """,
             SaveToOutbox = $$"""
