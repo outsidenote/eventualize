@@ -121,7 +121,8 @@ internal class EvDbSqlServerStorageAdapter : EvDbRelationalStorageAdapter
             new SqlMetaData(Event.CapturedBy, SqlDbType.NVarChar, DEFAULT_TEXT_LIMIT),
             new SqlMetaData(Event.CapturedAt, SqlDbType.DateTimeOffset),
             new SqlMetaData(Event.TelemetryContext, SqlDbType.VarBinary, 2000),
-            new SqlMetaData(Event.Payload, SqlDbType.VarBinary, 4000)
+            new SqlMetaData(Event.Payload, SqlDbType.VarBinary, 4000),
+            new SqlMetaData(Event.Headers, SqlDbType.NVarChar, SqlMetaData.Max)
         };
 
         EvDbTelemetryContextName otelContext = Activity.Current?.SerializeTelemetryContext() ?? EvDbTelemetryContextName.Empty;
@@ -149,6 +150,12 @@ internal class EvDbSqlServerStorageAdapter : EvDbRelationalStorageAdapter
             }
             IEvDbPayloadRawData payloadRaw = ev.Payload;
             record.SetBytes(8, 0, payloadRaw.RawValue, 0, ev.Payload.Length);
+
+            string? headers = ev.Headers.ToJson();
+            if (headers is null)
+                record.SetDBNull(9);
+            else
+                record.SetString(9, headers);
 
             yield return record;
         }

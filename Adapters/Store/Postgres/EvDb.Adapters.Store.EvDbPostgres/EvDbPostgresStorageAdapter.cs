@@ -46,12 +46,14 @@ internal class EvDbPostgresStorageAdapter : EvDbRelationalStorageAdapter,
         DateTimeOffset[] capturedAts = new DateTimeOffset[records.Length];
         string[] capturedBys = new string[records.Length];
         List<byte[]?> otelContexts = new();
+        string?[] headers = new string?[records.Length];
         List<byte[]> payloads = new();
 
         var otelContext = Activity.Current?.SerializeTelemetryContext();
         for (int i = 0; i < records.Length; i++)
         {
             EvDbEventRecord record = records[i];
+            headers[i] = record.Headers.ToJson();
             ids[i] = record.Id;
             streamTypees[i] = record.StreamType;
             streamIds[i] = record.StreamId;
@@ -77,6 +79,7 @@ internal class EvDbPostgresStorageAdapter : EvDbRelationalStorageAdapter,
         command.Parameters.AddWithValue(Parameters.Event.CapturedAt, NpgsqlTypes.NpgsqlDbType.TimestampTz | NpgsqlTypes.NpgsqlDbType.Array, capturedAts);
         command.Parameters.AddWithValue(Parameters.Event.CapturedBy, NpgsqlTypes.NpgsqlDbType.Varchar | NpgsqlTypes.NpgsqlDbType.Array, capturedBys);
         command.Parameters.AddWithValue(Parameters.Event.TelemetryContext, NpgsqlTypes.NpgsqlDbType.Json | NpgsqlTypes.NpgsqlDbType.Array, otelContexts);
+        command.Parameters.AddWithValue(Parameters.Event.Headers, NpgsqlTypes.NpgsqlDbType.Json | NpgsqlTypes.NpgsqlDbType.Array, headers);
         command.Parameters.AddWithValue(Parameters.Event.Payload, NpgsqlTypes.NpgsqlDbType.Json | NpgsqlTypes.NpgsqlDbType.Array, payloads);
 
         #endregion //  Setup Parameters
@@ -256,6 +259,7 @@ internal class EvDbPostgresStorageAdapter : EvDbRelationalStorageAdapter,
         EvDbEventRecord IEvDbRecordParser.ParseEvent()
         {
             var payloadIndex = _reader.GetOrdinal(nameof(EvDbEventRecord.Payload));
+            var headersIndex = _reader.GetOrdinal(nameof(EvDbEventRecord.Headers));
             var record = new EvDbEventRecord
             {
                 StreamType = _reader.GetString(_reader.GetOrdinal(nameof(EvDbEventRecord.StreamType))),
@@ -265,6 +269,9 @@ internal class EvDbPostgresStorageAdapter : EvDbRelationalStorageAdapter,
                 CapturedBy = _reader.GetString(_reader.GetOrdinal(nameof(EvDbEventRecord.CapturedBy))),
                 CapturedAt = _reader.GetDateTime(_reader.GetOrdinal(nameof(EvDbEventRecord.CapturedAt))),
                 StoredAt = _reader.GetDateTime(_reader.GetOrdinal(nameof(EvDbEventRecord.StoredAt))),
+                Headers = _reader.IsDBNull(headersIndex)
+                                ? EvDbEventHeaders.Empty
+                                : EvDbEventHeaders.FromJson(_reader.GetString(headersIndex)),
                 Payload = Encoding.UTF8.GetBytes(_reader.GetString(payloadIndex))
             };
             return record;

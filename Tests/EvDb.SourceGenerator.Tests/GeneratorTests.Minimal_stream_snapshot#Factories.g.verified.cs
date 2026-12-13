@@ -27,7 +27,8 @@ partial class DemoStreamFactory: EvDbStreamFactoryBase<IEvDbDemoStream>,
             [FromKeyedServices("tests:generator:Count")]IEvDbViewFactory factoryOfView0,
        
             ILogger<EvDbDemoStream> logger,
-            TimeProvider? timeProvider = null) : base(logger, storageAdapter, timeProvider)
+            TimeProvider? timeProvider = null,
+            IEvDbEventHeadersProvider? headersProvider = null) : base(logger, storageAdapter, timeProvider, headersProvider)
     {
         ViewFactories = new IEvDbViewFactory[] 
         {

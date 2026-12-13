@@ -149,7 +149,8 @@ public partial class EvDbGenerator : BaseGenerator
                                 [FromKeyedServices("{{streamType}}")]IEvDbStorageStreamAdapter storageAdapter,                    
                     {{string.Join("", viewFactoriesCtorInjection)}}       
                                 ILogger<{{streamName}}> logger,
-                                TimeProvider? timeProvider = null) : base(logger, storageAdapter, timeProvider)
+                                TimeProvider? timeProvider = null,
+                                IEvDbEventHeadersProvider? headersProvider = null) : base(logger, storageAdapter, timeProvider, headersProvider)
                         {
                             ViewFactories = new IEvDbViewFactory[] 
                             {{{string.Join(",", viewFactoriesYield)}}       

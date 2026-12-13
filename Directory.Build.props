@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
 	<PropertyGroup>
 		<PackageReleaseNotes>
 			Breaking changes:
@@ -23,7 +23,7 @@
 			workflow (.github/workflows/dotnet-version-deployment.yml) resets this to patch in the same
 			"[skip ci] Increment Version" commit, so a major or minor increment never carries over to later releases.
 		-->
-		<VersionIncrement>patch</VersionIncrement>
+		<VersionIncrement>minor</VersionIncrement>
 		<!--<PackageVersion>3.0.43</PackageVersion>-->
 		<Authors>Roma Bronstein</Authors>
 		<Company>EvDbDB.com</Company>

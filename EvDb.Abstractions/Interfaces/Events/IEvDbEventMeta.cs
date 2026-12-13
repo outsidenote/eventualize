@@ -29,4 +29,10 @@ public interface IEvDbEventMeta
     /// The value will be null if the Trace is null when persisting the record or before persistent.
     /// </summary>
     public EvDbTelemetryContextName TelemetryContext { get; init; }
+
+    /// <summary>
+    /// Application headers stamped when the event was appended
+    /// (from the registered <see cref="IEvDbEventHeadersProvider"/>); empty when none.
+    /// </summary>
+    EvDbEventHeaders Headers { get; }
 }

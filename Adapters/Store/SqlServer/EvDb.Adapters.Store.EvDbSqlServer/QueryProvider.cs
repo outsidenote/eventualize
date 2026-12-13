@@ -30,8 +30,10 @@ internal static class QueryProvider
                     {Fields.Event.Offset} as {Projection.Event.Offset},
                     {Fields.Event.EventType} as {Projection.Event.EventType},
                     {Fields.Event.CapturedAt} as {Projection.Event.CapturedAt},
+                    {Fields.Event.StoredAt} as {Projection.Event.StoredAt},
                     {Fields.Event.CapturedBy} as {Projection.Event.CapturedBy},
                     {Fields.Event.TelemetryContext} as {Projection.Event.TelemetryContext},
+                    {Fields.Event.Headers} as {Projection.Event.Headers},
                     {Fields.Event.Payload} as {Projection.Event.Payload}                  
                 FROM {tblInitial}events WITH (READCOMMITTEDLOCK)
                 WHERE {Fields.Event.StreamType} = {Parameters.Event.StreamType}
