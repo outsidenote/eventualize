@@ -19,7 +19,7 @@ using System.Threading.Tasks.Dataflow;
 using Xunit.Abstractions;
 
 
-[Trait("Sink", "AWS")]
+// [Trait("Sink", "AWS")] goes on each concrete class: xUnit v2 does not read traits from base classes
 //[Collection("sink")] 
 public abstract class AwsSinkBaseTests : BaseIntegrationTests
 {

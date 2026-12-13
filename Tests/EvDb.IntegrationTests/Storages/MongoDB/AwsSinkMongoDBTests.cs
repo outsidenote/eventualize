@@ -5,6 +5,7 @@ using Xunit.Abstractions;
 
 [Trait("Kind", "Integration:sink")]
 [Trait("DB", "MongoDB:sink")]
+[Trait("Sink", "AWS")]
 public class AwsSinkMongoDBTests : AwsSinkBaseTests
 {
     public AwsSinkMongoDBTests(ITestOutputHelper output) :

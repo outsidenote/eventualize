@@ -16,11 +16,11 @@ using System.Diagnostics;
 using System.Threading;
 using Xunit.Abstractions;
 
-[Trait("Sink", "Kafka")]
+// [Trait("Sink", "Kafka")] goes on each concrete class: xUnit v2 does not read traits from base classes
 //[Collection("sink")] 
 public abstract class KafkaSinkBaseTests : BaseIntegrationTests
 {
-    private const string BOOTSTRAP_SERVERS = "localhost:9092";
+    private const string BOOTSTRAP_SERVERS = KafkaBroker.BOOTSTRAP_SERVERS;
     private readonly EvDbShardName SHARD = EvDbNoViewsOutbox.DEFAULT_SHARD_NAME;
     private static readonly TimeSpan CANCELLATION_DUCRAION = Debugger.IsAttached
                                 ? TimeSpan.FromMinutes(10)
@@ -36,6 +36,16 @@ public abstract class KafkaSinkBaseTests : BaseIntegrationTests
     }
 
     #endregion //  Ctor
+
+    #region InitializeAsync
+
+    public override async Task InitializeAsync()
+    {
+        await KafkaBroker.EnsureRunningAsync();
+        await base.InitializeAsync();
+    }
+
+    #endregion //  InitializeAsync
 
     #region InitAsync
 
@@ -250,7 +260,7 @@ public abstract class KafkaSinkBaseTests : BaseIntegrationTests
         ConsumerConfig kafkaConfig = new ConsumerConfig
         {
             Acks = Acks.All, // Ensure all messages are acknowledged
-            BootstrapServers = "localhost:9092",
+            BootstrapServers = BOOTSTRAP_SERVERS,
             GroupId = $"test-group-{TOPIC_NAME}",
             AutoOffsetReset = AutoOffsetReset.Earliest,
             EnableAutoCommit = false, // Disable auto commit to control offsets manually
